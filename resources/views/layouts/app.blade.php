@@ -11,23 +11,26 @@
     <link rel="icon" href="{{ asset('favicon.ico') }}">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-
-    <style>[x-cloak] { display: none !important; }</style>
+    <style>
+        [x-cloak] {
+            display: none !important;
+        }
+    </style>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
 {{-- State bersama: sidebarOpen (drawer mobile) dan collapsed (rail ikon di desktop).
      Dipakai oleh layouts.navigation dan layouts.topbar. --}}
-<body class="font-sans antialiased bg-gray-50"
-    x-data="{
-        sidebarOpen: false,
-        collapsed: (() => { try { return localStorage.getItem('sidebar-collapsed') === '1' } catch (e) { return false } })(),
-        toggle() {
-            this.collapsed = !this.collapsed;
-            try { localStorage.setItem('sidebar-collapsed', this.collapsed ? '1' : '0') } catch (e) {}
-        }
-    }"
+
+<body class="font-sans antialiased bg-gray-50" x-data="{
+    sidebarOpen: false,
+    collapsed: (() => { try { return localStorage.getItem('sidebar-collapsed') === '1' } catch (e) { return false } })(),
+    toggle() {
+        this.collapsed = !this.collapsed;
+        try { localStorage.setItem('sidebar-collapsed', this.collapsed ? '1' : '0') } catch (e) {}
+    }
+}"
     :class="{ 'overflow-hidden lg:overflow-auto': sidebarOpen }">
 
     @include('layouts.navigation')
@@ -69,28 +72,40 @@
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
+        document.addEventListener('DOMContentLoaded', function() {
 
             // ── Pesan flash (SweetAlert2) ─────────────────────────
             @if (session('success'))
                 Swal.fire({
-                    icon: 'success', title: 'Berhasil!', text: @json(session('success')),
-                    timer: 3000, timerProgressBar: true, showConfirmButton: false,
-                    customClass: { popup: 'swal2-popup-bootstrap' }
+                    icon: 'success',
+                    title: 'Berhasil!',
+                    text: @json(session('success')),
+                    timer: 3000,
+                    timerProgressBar: true,
+                    showConfirmButton: false,
+                    customClass: {
+                        popup: 'swal2-popup-bootstrap'
+                    }
                 });
             @endif
 
             @if (session('error'))
                 Swal.fire({
-                    icon: 'error', title: 'Gagal!', text: @json(session('error')),
-                    timer: 3000, timerProgressBar: true, showConfirmButton: false,
-                    customClass: { popup: 'swal2-popup-bootstrap' }
+                    icon: 'error',
+                    title: 'Gagal!',
+                    text: @json(session('error')),
+                    timer: 3000,
+                    timerProgressBar: true,
+                    showConfirmButton: false,
+                    customClass: {
+                        popup: 'swal2-popup-bootstrap'
+                    }
                 });
             @endif
 
             // ── Konfirmasi hapus ──────────────────────────────────
             // Memakai event delegation: tetap bekerja untuk tombol yang muncul belakangan.
-            document.addEventListener('click', function (e) {
+            document.addEventListener('click', function(e) {
                 const el = e.target.closest('[data-confirm]');
                 if (!el) return;
 
@@ -107,7 +122,7 @@
                     cancelButtonColor: '#6b7280',
                     confirmButtonText: el.dataset.confirmOk || 'Ya, hapus!',
                     cancelButtonText: 'Batal'
-                }).then(function (result) {
+                }).then(function(result) {
                     if (result.isConfirmed) form.submit();
                 });
             });
@@ -135,7 +150,7 @@
                 konten.classList.remove('hidden');
             }
 
-            document.addEventListener('click', function (e) {
+            document.addEventListener('click', function(e) {
                 if (e.defaultPrevented) return;
                 if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
@@ -145,17 +160,22 @@
                 if (link.hasAttribute('download') || link.hasAttribute('data-no-shimmer')) return;
 
                 let url;
-                try { url = new URL(link.href, window.location.href); } catch (err) { return; }
+                try {
+                    url = new URL(link.href, window.location.href);
+                } catch (err) {
+                    return;
+                }
 
                 if (url.origin !== window.location.origin) return;
-                if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+                if (url.pathname === window.location.pathname && url.search === window.location.search)
+                    return;
                 if (POLA_UNDUHAN.test(url.pathname)) return;
 
                 tampilkan();
             });
 
             // Tombol "Kembali" di browser: jangan tertahan di kondisi shimmer
-            window.addEventListener('pageshow', function (e) {
+            window.addEventListener('pageshow', function(e) {
                 if (e.persisted) pulihkan();
             });
         });

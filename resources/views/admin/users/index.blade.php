@@ -52,7 +52,7 @@
             'adaFilter' => $adaFilter,
         ])
 
-        <div class="animate-in overflow-hidden rounded-2xl border border-gray-200 bg-white" style="animation-delay: .28s">
+        <div class=" animate-in rounded-2xl border border-gray-200 bg-white" style="animation-delay: .28s ">
             @if ($users->isEmpty())
                 <div class="px-4 py-16 text-center">
                     <span class="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-50 text-gray-300">
@@ -75,7 +75,7 @@
                     </span>
                 </div>
 
-                <ul class="divide-y divide-gray-100">
+                <ul class="divide-y divide-gray-100 ">
                     @foreach ($users as $i => $user)
                         <li class="animate-in group flex flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3.5 transition-colors hover:bg-blue-50/40 md:flex-nowrap motion-reduce:transition-none"
                             style="animation-delay: {{ 0.32 + min($i, 10) * 0.035 }}s">
@@ -124,7 +124,7 @@
                             </div>
 
                             {{-- Aksi --}}
-                            <div class="order-2 flex shrink-0 justify-end md:order-none md:w-10">
+                            <div class=" order-2 flex shrink-0 justify-end md:order-none md:w-10">
                                 <x-dropdown-action>
                                     <a href="{{ route('admin.users.edit', $user) }}"
                                         class="block px-4 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-100">Edit</a>
