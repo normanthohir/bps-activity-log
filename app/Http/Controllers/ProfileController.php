@@ -26,15 +26,25 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user();
+        $user->fill($request->validated());
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        $emailBerubah = $user->isDirty('email');
+
+        if ($emailBerubah) {
+            $user->email_verified_at = null;
         }
 
-        $request->user()->save();
+        $user->save();
 
-        return Redirect::route($this->namaRouteProfile('edit'))
+        if ($emailBerubah) {
+            $user->sendEmailVerificationNotification();
+
+            return Redirect::route('verification.notice')
+                ->with('status', 'verification-link-sent');
+        }
+
+        return Redirect::route('profile.edit')
             ->with('status', 'profile-updated');
     }
 
@@ -64,15 +74,15 @@ class ProfileController extends Controller
      * yang login, karena route profile kini tersebar per-role dengan
      * prefix berbeda (profile.edit, kabag.profile.edit, dst).
      */
-    private function namaRouteProfile(string $action): string
-    {
-        $prefix = match (auth()->user()->role) {
-            'kepala_bagian' => 'kabag.',
-            'kepala_bps' => 'kepala-bps.',
-            'admin' => 'admin.',
-            default => '', // staf, tanpa prefix
-        };
+    // private function namaRouteProfile(string $action): string
+    // {
+    //     $prefix = match (auth()->user()->role) {
+    //         'kepala_bagian' => 'kabag.',
+    //         'kepala_bps' => 'kepala-bps.',
+    //         'admin' => 'admin.',
+    //         default => '', // staf, tanpa prefix
+    //     };
 
-        return $prefix . 'profile.' . $action;
-    }
+    //     return $prefix . 'profile.' . $action;
+    // }
 }

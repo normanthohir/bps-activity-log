@@ -6,12 +6,15 @@ use App\Models\Concerns\HasSqid;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
-    use HasFactory, Notifiable, HasSqid;
+    use HasApiTokens, HasFactory, Notifiable, HasSqid;
 
     protected $fillable = [
         'name',
@@ -21,6 +24,7 @@ class User extends Authenticatable
         'role',
         'bagian_id',
         'atasan_id',
+        'jabatan_id',
     ];
 
     protected $hidden = [
@@ -42,6 +46,12 @@ class User extends Authenticatable
     public function bagian(): BelongsTo
     {
         return $this->belongsTo(Bagian::class);
+    }
+
+    // Jabatan fungsional/struktural pegawai ini
+    public function jabatan(): BelongsTo
+    {
+        return $this->belongsTo(Jabatan::class);
     }
 
     // Atasan langsung pegawai ini (self-referencing: users -> users)
@@ -86,17 +96,43 @@ class User extends Authenticatable
         return $this->hasMany(LogApproval::class, 'approver_id');
     }
 
+    // Satu pegawai dapat menjadi anggota lebih dari satu tim.
+    public function tim(): BelongsToMany
+    {
+        return $this->belongsToMany(Bagian::class, 'bagian_user', 'user_id', 'bagian_id')->withPivot('peran_tim');
+    }
+
+    public function timDipimpin(): BelongsToMany
+    {
+        return $this->tim()->wherePivot('peran_tim', 'ketua');
+    }
+
+    public function memimpinTim(int $bagianId): bool
+    {
+        return $this->timDipimpin()->where('bagian.id', $bagianId)->exists();
+    }
+
+    public function timDipimpinIds(): array
+    {
+        return $this->timDipimpin()->pluck('bagian.id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    public function anggotaTimIds(): array
+    {
+        return $this->tim()->pluck('bagian.id')->map(fn ($id) => (int) $id)->all();
+    }
+
     // ── Helper Role ─────────────────────────────────────
     // Mempermudah pengecekan role tanpa menulis string berulang di controller/blade
 
     public function isStaf(): bool
     {
-        return $this->role === 'staf';
+        return in_array($this->role, ['staf', 'kepala_bagian'], true);
     }
 
     public function isKepalaBagian(): bool
     {
-        return $this->role === 'kepala_bagian';
+        return $this->timDipimpin()->exists();
     }
 
     public function isKepalaBps(): bool
@@ -107,5 +143,19 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+    public function isSubBagianUmum(): bool
+    {
+        return strcasecmp(trim((string) $this->bagian?->nama_bagian), 'Sub Bagian Umum') === 0;
+    }
+
+    public function labelRole(): string
+    {
+        return match ($this->role) {
+            'admin' => 'Admin',
+            'kepala_bps' => 'Kepala BPS',
+            'kepala_bagian' => $this->isSubBagianUmum() ? 'Kepala Sub Bagian' : 'Ketua Tim',
+            default => 'Staf',
+        };
     }
 }

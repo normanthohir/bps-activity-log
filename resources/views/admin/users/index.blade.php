@@ -1,132 +1,178 @@
 {{-- resources/views/admin/users/index.blade.php --}}
+@php
+    $roleGaya = [
+        'admin' => 'bg-red-50 text-red-700 ring-red-600/20',
+        'kepala_bps' => 'bg-purple-50 text-purple-700 ring-purple-600/20',
+        'kepala_bagian' => 'bg-blue-50 text-blue-700 ring-blue-600/20',
+        'staf' => 'bg-gray-100 text-gray-600 ring-gray-500/20',
+    ];
+    // Urutan ini juga dipakai sebagai isi filter role
+    $roleNama = ['staf' => 'Staf', 'kepala_bagian' => 'Ketua Tim', 'kepala_bps' => 'Kepala BPS', 'admin' => 'Admin'];
+
+    $adaFilter = collect(['search', 'role', 'bagian', 'status'])->contains(fn($k) => request()->filled($k));
+
+    $ikon = [
+        'akun' => 'M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z',
+        'staf' => 'M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z',
+        'ketua' => 'M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z',
+        'surat' => 'M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75',
+        'tim' => 'M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21',
+        'jabatan' => 'M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0M12 12.75h.008v.008H12v-.008z',
+    ];
+
+    $kartu = [
+        ['label' => 'Total akun', 'nilai' => $ringkasan['total'] ?? 0, 'warna' => 'blue', 'ikon' => $ikon['akun'], 'url' => route('admin.users.index')],
+        ['label' => 'Staf', 'nilai' => $ringkasan['staf'] ?? 0, 'warna' => 'green', 'ikon' => $ikon['staf'], 'url' => route('admin.users.index', ['role' => 'staf'])],
+        ['label' => 'Ketua tim', 'nilai' => $ringkasan['kepala_tim'] ?? 0, 'warna' => 'indigo', 'ikon' => $ikon['ketua'], 'url' => route('admin.users.index', ['role' => 'kepala_bagian'])],
+        ['label' => 'Belum verifikasi', 'nilai' => $ringkasan['belum_verifikasi'] ?? 0, 'warna' => 'amber', 'ikon' => $ikon['surat'], 'soroti' => true, 'url' => route('admin.users.index', ['status' => 'belum'])],
+    ];
+
+    $filter = [
+        ['name' => 'role', 'semua' => 'Semua role', 'opsi' => $roleNama],
+        ['name' => 'bagian', 'semua' => 'Semua tim', 'opsi' => $daftarBagian->pluck('nama_bagian', 'id')->all()],
+        ['name' => 'status', 'semua' => 'Semua status', 'opsi' => ['terverifikasi' => 'Terverifikasi', 'belum' => 'Belum verifikasi']],
+    ];
+@endphp
+
 <x-app-layout>
-    <div class="max-w-5xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
 
-        {{-- Header --}}
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-            <div>
-                <h1 class="text-xl font-semibold text-gray-900">Kelola Akun Pegawai</h1>
-                <p class="text-sm text-gray-500 mt-0.5">Semua pengguna sistem beserta role dan bagiannya.</p>
-            </div>
-            <a href="{{ route('admin.users.create') }}"
-               class="inline-flex items-center gap-1.5 bg-[#1F3864] hover:bg-[#16294a] text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                </svg>
-                Tambah Akun
-            </a>
-        </div>
+        @include('admin.partials.header-halaman', [
+            'judul' => 'Kelola Akun Pegawai',
+            'deskripsi' => 'Semua pengguna sistem beserta peran, tim, dan jabatan.',
+            'tombol' => 'Tambah Akun',
+            'href' => route('admin.users.create'),
+        ])
 
-        {{-- Search & filter --}}
-        <form method="GET" class="flex flex-wrap items-center gap-3 mb-5">
-            <div class="relative flex-1 min-w-0 sm:min-w-[200px]">
-                <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                </svg>
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama atau NIP..."
-                       class="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1F3864]/20 focus:border-[#1F3864]">
-            </div>
-            <select name="role" onchange="this.form.submit()"
-                    class="text-sm border border-gray-300 rounded-lg py-2 pl-3 pr-8 focus:outline-none focus:ring-2 focus:ring-[#1F3864]/20 focus:border-[#1F3864]">
-                <option value="">Semua Role</option>
-                <option value="staf" @selected(request('role') === 'staf')>Staf</option>
-                <option value="kepala_bagian" @selected(request('role') === 'kepala_bagian')>Kepala Bagian</option>
-                <option value="kepala_bps" @selected(request('role') === 'kepala_bps')>Kepala BPS</option>
-                <option value="admin" @selected(request('role') === 'admin')>Admin</option>
-            </select>
-            <button type="submit" class="bg-[#1F3864] hover:bg-[#16294a] text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">Terapkan</button>
-            @if (request('search') || request('role'))
-                <a href="{{ route('admin.users.index') }}" class="text-sm text-gray-400 hover:text-gray-600">Reset</a>
-            @endif
-        </form>
+        @include('admin.partials.kartu-ringkasan', ['kartu' => $kartu])
 
-        {{-- Table card --}}
-        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        @include('admin.partials.bar-filter', [
+            'aksi' => route('admin.users.index'),
+            'cari' => 'Cari nama, NIP, atau email...',
+            'filter' => $filter,
+            'adaFilter' => $adaFilter,
+        ])
+
+        <div class="animate-in rounded-2xl border border-gray-200 bg-white" style="animation-delay: .28s">
             @if ($users->isEmpty())
-                {{-- Empty state --}}
-                <div class="text-center py-16 px-4">
-                    <svg class="w-10 h-10 mx-auto text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
-                    </svg>
-                    @if (request('search') || request('role'))
-                        <p class="text-sm font-medium text-gray-900 mt-3">Tidak ada akun yang cocok</p>
-                        <p class="text-sm text-gray-500 mt-1">Coba ubah kata kunci pencarian atau filter role.</p>
-                        <a href="{{ route('admin.users.index') }}" class="inline-block mt-4 text-sm text-[#1F3864] font-medium hover:underline">
-                            Reset pencarian
-                        </a>
-                    @else
-                        <p class="text-sm font-medium text-gray-900 mt-3">Belum ada akun pegawai</p>
-                        <p class="text-sm text-gray-500 mt-1">Tambahkan akun pertama untuk mulai mengelola pengguna sistem.</p>
-                        <a href="{{ route('admin.users.create') }}"
-                           class="inline-flex items-center gap-1.5 mt-4 bg-[#1F3864] hover:bg-[#16294a] text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-                            + Tambah Akun
-                        </a>
+                <div class="px-4 py-16 text-center">
+                    <span class="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-50 text-gray-300">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $ikon['akun'] }}" /></svg>
+                    </span>
+                    <p class="mt-3 text-sm font-medium text-gray-900">{{ $adaFilter ? 'Tidak ada akun yang cocok' : 'Belum ada akun pegawai' }}</p>
+                    <p class="mt-1 text-sm text-gray-500">
+                        {{ $adaFilter ? 'Coba ubah kata kunci atau filter yang dipakai.' : 'Tambahkan akun pertama untuk mulai mengelola pengguna.' }}
+                    </p>
+                    @if ($adaFilter)
+                        <a href="{{ route('admin.users.index') }}" class="mt-4 inline-block text-sm font-medium text-[#1F3864] hover:underline">Reset filter</a>
                     @endif
                 </div>
             @else
-                <div class="overflow-x-auto">
-                <table class="w-full text-sm">
-                    <thead>
-                        <tr class="text-left text-xs text-gray-500 uppercase tracking-wide bg-gray-50 border-b border-gray-200">
-                            <th class="py-3 px-5 font-medium">Nama</th>
-                            <th class="py-3 px-5 font-medium">NIP</th>
-                            <th class="py-3 px-5 font-medium">Role</th>
-                            <th class="py-3 px-5 font-medium">Bagian</th>
-                            <th class="py-3 px-5 font-medium text-right">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        @foreach ($users as $user)
-                            @php
-                                $roleStyles = [
-                                    'admin' => 'bg-red-50 text-red-700',
-                                    'kepala_bps' => 'bg-purple-50 text-purple-700',
-                                    'kepala_bagian' => 'bg-blue-50 text-blue-700',
-                                    'staf' => 'bg-gray-100 text-gray-600',
-                                ];
-                            @endphp
-                            <tr class="hover:bg-gray-50/70 transition-colors">
-                                <td class="py-3.5 px-5">
-                                    <div class="flex items-center gap-2.5">
-                                        <span class="w-7 h-7 rounded-full bg-[#DCE6F1] text-[#1F3864] text-xs font-semibold flex items-center justify-center shrink-0">
-                                            {{ strtoupper(substr($user->name, 0, 1)) }}
-                                        </span>
-                                        <span class="font-medium text-gray-900">{{ $user->name }}</span>
-                                    </div>
-                                </td>
-                                <td class="py-3.5 px-5 font-mono text-xs text-gray-600">{{ $user->nip }}</td>
-                                <td class="py-3.5 px-5">
-                                    <span class="inline-flex text-xs font-medium px-2 py-1 rounded-md {{ $roleStyles[$user->role] ?? 'bg-gray-100 text-gray-600' }}">
-                                        {{ ucwords(str_replace('_', ' ', $user->role)) }}
+                {{-- Jumlah hasil + judul kolom (kolom hanya di layar lg ke atas) --}}
+                <div class="flex items-center justify-between rounded-t-2xl border-b border-gray-100 bg-gray-50/70 px-4 py-2 text-xs text-gray-500">
+                    <span><span class="font-semibold tabular-nums text-gray-700">{{ $users->total() }}</span> akun</span>
+                    <span class="hidden items-center gap-4 text-[11px] font-semibold uppercase tracking-wide text-gray-400 lg:flex">
+                        <span class="w-28">Role</span><span class="w-40">Tim</span><span class="w-44">Jabatan</span><span class="w-32">Status</span><span class="w-10"></span>
+                    </span>
+                </div>
+
+                <ul class="divide-y divide-gray-100">
+                    @foreach ($users as $i => $user)
+                        <li class="animate-in group relative flex flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3.5 transition-colors focus-within:z-20 hover:bg-blue-50/40 lg:flex-nowrap motion-reduce:transition-none {{ $users->hasPages() ? '' : 'last:rounded-b-2xl' }}"
+                            style="animation-delay: {{ 0.32 + min($i, 10) * 0.035 }}s">
+
+                            {{-- Pegawai --}}
+                            <div class="order-1 flex min-w-0 flex-1 items-center gap-3 lg:order-none">
+                                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#DCE6F1] text-sm font-semibold text-[#1F3864] transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none">
+                                    {{ strtoupper(substr($user->name, 0, 1)) }}
+                                </span>
+                                <div class="min-w-0">
+                                    <p class="truncate text-sm font-semibold text-gray-900">
+                                        {{ $user->name }}
+                                        @if ($user->id === auth()->id())
+                                            <span class="ml-1 rounded-full bg-[#1F3864]/10 px-1.5 py-0.5 align-middle text-[10px] font-medium text-[#1F3864]">Anda</span>
+                                        @endif
+                                    </p>
+                                    <p class="truncate text-xs text-gray-500">{{ $user->email }}</p>
+                                    <p class="truncate font-mono text-[11px] text-gray-400">{{ $user->nip ?: '-' }}</p>
+                                </div>
+                            </div>
+
+                            {{-- Badge: satu baris di mobile/tablet, kolom di layar lg ke atas --}}
+                            <div class="order-3 flex w-full flex-wrap items-center gap-2 lg:order-none lg:contents">
+                                <span class="inline-flex w-fit rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset lg:w-28 lg:justify-center {{ $roleGaya[$user->role] ?? $roleGaya['staf'] }}">
+                                    {{ $roleNama[$user->role] ?? $user->role }}
+                                </span>
+
+                                <span class="inline-flex items-center gap-1.5 truncate text-xs text-gray-600 lg:w-40 lg:text-sm" title="{{ $user->bagian?->nama_bagian ?? '-' }}">
+                                    <svg class="h-3.5 w-3.5 shrink-0 text-gray-400 lg:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $ikon['tim'] }}" /></svg>
+                                    <span class="truncate">{{ $user->bagian?->nama_bagian ?? '-' }}</span>
+                                </span>
+
+                                <span class="inline-flex items-center gap-1.5 truncate text-xs text-gray-600 lg:w-44 lg:text-sm" title="{{ $user->jabatan?->nama_jabatan ?? '-' }}">
+                                    <svg class="h-3.5 w-3.5 shrink-0 text-gray-400 lg:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $ikon['jabatan'] }}" /></svg>
+                                    <span class="truncate">{{ $user->jabatan?->nama_jabatan ?? '-' }}</span>
+                                </span>
+
+                                @if ($user->hasVerifiedEmail())
+                                    <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-medium text-green-700 lg:w-32">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-green-500"></span>Terverifikasi
                                     </span>
-                                </td>
-                                <td class="py-3.5 px-5 text-gray-700">{{ $user->bagian?->nama_bagian ?? '—' }}</td>
-                                <td class="py-3.5 px-5">
-                                    <div class="flex items-center justify-end gap-3">
-                                        <a href="{{ route('admin.users.edit', $user) }}"
-                                           class="text-gray-600 hover:text-[#1F3864] text-sm font-medium transition-colors">
-                                            Edit
-                                        </a>
+                                @else
+                                    <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 lg:w-32">
+                                        <span class="relative flex h-1.5 w-1.5">
+                                            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75 motion-reduce:animate-none"></span>
+                                            <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                                        </span>
+                                        Belum verifikasi
+                                    </span>
+                                @endif
+                            </div>
+
+                            {{-- Aksi --}}
+                            <div class="order-2 flex shrink-0 justify-end lg:order-none lg:w-10">
+                                <x-dropdown-action>
+                                    <a href="{{ route('admin.users.edit', $user) }}"
+                                        class="block px-4 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-100">Edit</a>
+
+                                    @if (!$user->hasVerifiedEmail())
+                                        <form method="POST" action="{{ route('admin.users.resend-verification', $user) }}">
+                                            @csrf
+                                            <button class="w-full px-4 py-2 text-left text-sm text-amber-700 transition-colors hover:bg-amber-50">
+                                                Kirim ulang verifikasi
+                                            </button>
+                                        </form>
+                                    @endif
+
+                                    @if ($user->id !== auth()->id())
+                                        <form method="POST" action="{{ route('admin.users.reset-password', $user) }}">
+                                            @csrf
+                                            <button type="submit"
+                                                data-confirm="Password {{ $user->name }} akan dikembalikan ke default (password)."
+                                                data-confirm-ok="Ya, reset"
+                                                class="w-full px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100">
+                                                Reset password
+                                            </button>
+                                        </form>
                                         <form method="POST" action="{{ route('admin.users.destroy', $user) }}">
                                             @csrf @method('DELETE')
-                                            <button type="submit" data-confirm="Hapus akun {{ $user->name }}? Tindakan ini tidak bisa dibatalkan."
-                                                    class="text-red-500 hover:text-red-700 text-sm font-medium transition-colors">
+                                            <button type="submit"
+                                                data-confirm="Hapus akun {{ $user->name }}? Tindakan ini tidak bisa dibatalkan."
+                                                class="w-full px-4 py-2 text-left text-sm text-red-600 transition-colors hover:bg-red-50">
                                                 Hapus
                                             </button>
                                         </form>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                </div>
+                                    @endif
+                                </x-dropdown-action>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
 
-                <div class="border-t border-gray-100 px-5 py-3">
-                    {{ $users->links() }}
-                </div>
+                @if ($users->hasPages())
+                    <div class="rounded-b-2xl border-t border-gray-100 px-4 py-3">{{ $users->links() }}</div>
+                @endif
             @endif
         </div>
-
     </div>
 </x-app-layout>

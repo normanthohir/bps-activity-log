@@ -27,16 +27,12 @@ class TugasController extends Controller
                 // Mencari data yang waktu tenggatnya diawali dengan tahun-bulan terpilih (contoh: "2026-10%")
                 $q->where('tenggat', 'like', $request->string('bulan_tahun') . '%');
             })
-            ->latest()
-            ->get();
+            ->latest('created_at')
+            ->paginate(10)->withQueryString();
 
-        $tugasSelesai = $request->user()
-            ->tugasDiterima()
-            ->where('status', 'selesai')
-            ->latest()
-            ->paginate(10, ['*'], 'selesai_page');
+    
 
-        return view('tugas.index-staf', compact('tugasAktif', 'tugasSelesai'));
+        return view('tugas.index-staf', compact('tugasAktif'));
     }
 
 
@@ -59,8 +55,7 @@ class TugasController extends Controller
             'status' => ['required', 'in:belum_dikerjakan,dikerjakan,selesai'],
         ]);
 
-        $tugas->update($data);
-
-        return back()->with('success', 'Status tugas berhasil diperbarui.');
+        // Semua penyelesaian melewati validasi output dan ketergantungan input.
+        return app(\App\Http\Controllers\PekerjaanController::class)->update($request, $tugas);
     }
 }
