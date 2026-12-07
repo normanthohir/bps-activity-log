@@ -99,7 +99,7 @@
         <a href="{{ route($dashboardRoute) }}" class="flex min-w-0 items-center gap-2.5">
             <span
                 class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
-                <img src="{{ asset('images/bps.svg') }}" alt="BPS" class="h-6 w-6 brightness-0 invert">
+                <img src="{{ asset('images/RAPI_no.png') }}" alt="BPS" class="h-6 w-6 brightness-0 invert">
             </span>
             <span class="min-w-0 text-sm font-semibold leading-tight text-white"
                 :class="{ 'lg:hidden': collapsed }">
