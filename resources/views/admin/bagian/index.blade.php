@@ -38,11 +38,7 @@
             'adaFilter' => $adaFilter,
         ])
 
-<<<<<<< HEAD
         <div class="animate-in rounded-2xl border border-gray-200 bg-white" style="animation-delay: .28s">
-=======
-        <div class="animate-in overflow-hidden rounded-2xl border border-gray-200 bg-white" style="animation-delay: .28s">
->>>>>>> origin/fitur-baru
             @if ($bagian->isEmpty())
                 <div class="px-4 py-16 text-center">
                     <span class="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-50 text-gray-300">
