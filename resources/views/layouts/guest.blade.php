@@ -8,11 +8,10 @@
 
     <title>{{ config('app.name', 'RAPI BPS Kota Ambon') }}</title>
 
-    <link rel="icon" href="{{ asset('favicon.ico') }}">
+    <link rel="icon" href="{{ asset('RAPI_no.ico') }}">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-
     <style>
         [x-cloak] {
             display: none !important;
@@ -88,7 +87,7 @@
                     style="background-image: radial-gradient(120% 120% at 100% 0%, rgb(53 91 145 / .8), transparent 65%)">
                     <span
                         class="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20">
-                        <img src="{{ asset('images/bps.svg') }}" alt="Logo BPS" class="h-12 w-12 brightness-0 invert">
+                        <img src="{{ asset('images/RAPI_no.png') }}" alt="Logo BPS" class="h-12 w-12 brightness-0 invert">
                     </span>
                     <h1 class="text-lg font-semibold tracking-tight text-white">RAPI - BPS Kota Ambon</h1>
                     <p class="mt-1 text-sm text-white/60">Sistem Pelaporan Aktivitas Harian</p>

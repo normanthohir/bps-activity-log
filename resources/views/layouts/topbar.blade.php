@@ -2,9 +2,9 @@
 @php
     $user = auth()->user();
     $namaPeran = match (true) {
-        $user->isAdmin() => 'Admin',
-        $user->isKepalaBps() => 'Kepala BPS Kota',
-        $user->role === 'kepala_bagian' => \App\Support\ModeKerja::ketuaAktif($user)
+        $user?->isAdmin() => 'Admin',
+        $user?->isKepalaBps() => 'Kepala BPS Kota',
+        $user?->role === 'kepala_bagian' => \App\Support\ModeKerja::ketuaAktif($user)
             ? 'Kepala Tim · mode ketua'
             : 'Kepala Tim · mode anggota',
         default => 'Staf',
@@ -14,14 +14,14 @@
 
     // Data lonceng disusun per peran. $notifAnggota dikirim oleh view composer;
     // mode ketua dihitung sendiri di NotifLonceng.
-   $notif = \App\Support\NotifLonceng::untuk($user);
+    $notif = \App\Support\NotifLonceng::untuk($user);
 @endphp
 
 <header class="sticky top-0 z-30 border-b border-gray-200/80 bg-white/80 backdrop-blur-md">
     <div class="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
 
         {{-- Hamburger (mobile dan tablet) --}}
-        <button type="button" @click="sidebarOpen = true" aria-label="Buka menu"
+        <button type="button" @click="sidebarOpen = !sidebarOpen" :aria-expanded="sidebarOpen.toString()" aria-label="Buka atau tutup menu"
             class="-ml-1 rounded-xl p-2 text-gray-600 transition hover:bg-gray-100 active:scale-95 lg:hidden">
             <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
@@ -58,9 +58,9 @@
                     class="flex items-center gap-2 rounded-full p-0.5 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1F3864]/15 sm:pr-2">
                     <span
                         class="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#1F3864] to-[#355b91] text-sm font-semibold text-white shadow ring-2 ring-white">
-                        {{ strtoupper(substr($user->name, 0, 1)) }}
+                        {{ strtoupper(substr($user?->name ?? '', 0, 1)) }}
                     </span>
-                    <svg :class="open ? 'rotate-180' : ''"
+                    <svg :class="{ 'rotate-180': open }"
                         class="hidden h-4 w-4 text-gray-400 transition-transform duration-200 sm:block" fill="none"
                         viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
@@ -76,8 +76,8 @@
                     class="absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] origin-top-right rounded-2xl bg-white p-2 shadow-2xl ring-1 ring-black/5">
 
                     <div class="px-3 pb-3 pt-2">
-                        <p class="truncate text-sm font-semibold text-gray-900">{{ $user->name }}</p>
-                        <p class="truncate text-xs text-gray-500">{{ $user->email }}</p>
+                        <p class="truncate text-sm font-semibold text-gray-900">{{ $user?->name }}</p>
+                        <p class="truncate text-xs text-gray-500">{{ $user?->email }}</p>
                         <span
                             class="mt-2 inline-flex rounded-full bg-[#DCE6F1] px-2.5 py-0.5 text-[11px] font-semibold text-[#1F3864]">
                             {{ $namaPeran }}

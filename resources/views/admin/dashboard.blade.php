@@ -17,7 +17,7 @@
     $roleNama = [
         'admin' => 'Admin',
         'kepala_bps' => 'Kepala BPS',
-        'kepala_bagian' => 'Kepala Tim',
+        'kepala_bagian' => 'Ketua Tim',
         'staf' => 'Staf',
     ];
 
@@ -117,7 +117,7 @@
                     </svg>
                 </div>
                 <p class="text-3xl font-semibold text-gray-900 mt-4">{{ $totalKepalaBagian }}</p>
-                <p class="text-sm text-gray-500 mt-0.5">Kepala tim</p>
+                <p class="text-sm text-gray-500 mt-0.5">Ketua tim</p>
             </a>
 
             @if ($totalStaf !== null)
@@ -251,7 +251,7 @@
                 <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
                     <div>
                         <h2 class="font-semibold text-gray-900">Pegawai per bagian</h2>
-                        <p class="text-xs text-gray-500 mt-0.5">Termasuk kepala tim</p>
+                        <p class="text-xs text-gray-500 mt-0.5">Termasuk ketua tim</p>
                     </div>
                     <a href="{{ route('admin.bagian.index') }}"
                         class="text-sm font-medium text-[#1F3864] hover:underline">Kelola</a>
@@ -267,7 +267,7 @@
                                     <div class="min-w-0">
                                         <p class="text-sm font-medium text-gray-900 truncate">{{ $bagian->nama_bagian }}</p>
                                         <p class="text-xs mt-0.5 truncate {{ $bagian->kepalaBagian ? 'text-gray-500' : 'text-amber-600' }}">
-                                            {{ $bagian->kepalaBagian ? 'Kepala tim: ' . $bagian->kepalaBagian->name : 'Belum ada kepala tim' }}
+                                            {{ $bagian->kepalaBagian ? 'Ketua tim: ' . $bagian->kepalaBagian->name : 'Belum ada ketua tim' }}
                                         </p>
                                     </div>
                                     <div class="text-right shrink-0">

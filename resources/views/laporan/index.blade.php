@@ -1,9 +1,10 @@
 {{-- resources/views/laporan/index.blade.php --}}
 @php
-    $createRoute = 'laporan.create';
-    $editRoute = 'laporan.edit';
-    $showRoute = 'laporan.show';
-    $indexRoute = 'laporan.index';
+    $isKabag = \App\Support\ModeKerja::ketuaAktif(auth()->user());
+    $createRoute = $isKabag ? 'kabag.laporan.create' : 'laporan.create';
+    $editRoute = $isKabag ? 'kabag.laporan.edit' : 'laporan.edit';
+    $showRoute = $isKabag ? 'kabag.laporan.show' : 'laporan.show';
+    $indexRoute = $isKabag ? 'kabag.laporan.index' : 'laporan.index';
 
     $filterAktif =
         request()->hasAny(['cari', 'status', 'periode']) &&

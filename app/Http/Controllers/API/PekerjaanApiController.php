@@ -275,10 +275,9 @@ class PekerjaanApiController extends Controller
 
     public function show(Request $request, Tugas $tugas): JsonResponse
     {
-        $user = $request->user();
-        abort_unless(AksesPekerjaan::dapatLihat($user, $tugas), 403);
+        abort_unless(AksesPekerjaan::dapatLihat($request->user(), $tugas), 403);
 
-        $relasi = [
+        $tugas->load([
             'pemberiTugas',
             'penerimaTugas',
             'bagian',
@@ -290,13 +289,8 @@ class PekerjaanApiController extends Controller
             'sopLangkah.sop',
             'sopPelaksanaan',
             'kamusKerja',
-        ];
-        if (ModeKerja::anggotaAktif($user)) {
-            $relasi['laporanHarian'] = fn ($query) => $query
-                ->where('user_id', $user->id)
-                ->latest();
-        }
-        $tugas->load($relasi);
+            'laporanHarian' => fn ($query) => $query->latest(),
+        ]);
 
         $sumberOutput = $tugas->semuaSumberOutput();
         $pemakaiOutput = $tugas->dipakaiSebagaiInput;

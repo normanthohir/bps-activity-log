@@ -8,7 +8,7 @@
     };
 
     $namaRole = match ($user->role) {
-        'kepala_bagian' => 'Kepala Tim',
+        'kepala_bagian' => 'Ketua Tim',
         'kepala_bps' => 'Kepala BPS Kota',
         'admin' => 'Admin',
         default => 'Staf',

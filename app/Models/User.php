@@ -24,6 +24,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'role',
         'bagian_id',
         'atasan_id',
+        'jabatan_id',
     ];
 
     protected $hidden = [
@@ -45,6 +46,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public function bagian(): BelongsTo
     {
         return $this->belongsTo(Bagian::class);
+    }
+
+    // Jabatan fungsional/struktural pegawai ini
+    public function jabatan(): BelongsTo
+    {
+        return $this->belongsTo(Jabatan::class);
     }
 
     // Atasan langsung pegawai ini (self-referencing: users -> users)
@@ -136,5 +143,19 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+    public function isSubBagianUmum(): bool
+    {
+        return strcasecmp(trim((string) $this->bagian?->nama_bagian), 'Sub Bagian Umum') === 0;
+    }
+
+    public function labelRole(): string
+    {
+        return match ($this->role) {
+            'admin' => 'Admin',
+            'kepala_bps' => 'Kepala BPS',
+            'kepala_bagian' => $this->isSubBagianUmum() ? 'Kepala Sub Bagian' : 'Ketua Tim',
+            default => 'Staf',
+        };
     }
 }

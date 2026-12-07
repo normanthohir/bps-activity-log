@@ -5,6 +5,7 @@
             'judul' => 'Tambah Akun Pegawai',
             'deskripsi' => 'Buat akun baru untuk pegawai sistem.',
             'tombol' => 'Simpan',
+            'daftarJabatan' => $daftarJabatan,
         ])
     </div>
 </x-app-layout>
