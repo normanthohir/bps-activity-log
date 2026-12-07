@@ -1,10 +1,11 @@
 {{-- resources/views/admin/users/partials/form-akun.blade.php --}}
 {{-- Dipakai bersama oleh admin/users/create dan admin/users/edit.
      Wajib: $action, $judul, $deskripsi, $tombol, $daftarBagian, $calonAtasan.
-     Opsional: $akun (mode edit), $timSaatIni. --}}
+     Opsional: $akun (mode edit), $timSaatIni, $daftarJabatan. --}}
 @php
     $akun = $akun ?? null;
     $edit = $akun !== null;
+    $daftarJabatan = $daftarJabatan ?? \App\Models\Jabatan::orderBy('id')->get();
 
     $input = 'w-full rounded-lg text-sm focus:ring-[#1F3864]/20 focus:border-[#1F3864]';
     $label = 'mb-1.5 block text-sm font-medium text-gray-700';
@@ -100,9 +101,9 @@
             </div>
         </section>
 
-        {{-- Akses --}}
+        {{-- Akses & Jabatan --}}
         <section class="space-y-4 p-5 sm:p-6">
-            <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">Akses</h2>
+            <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">Akses &amp; Jabatan</h2>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
@@ -135,6 +136,23 @@
                         <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                     @enderror
                 </div>
+            </div>
+
+            <div>
+                <label for="jabatan_id" class="{{ $label }}">Jabatan</label>
+                <select id="jabatan_id" name="jabatan_id"
+                    class="{{ $input }} @error('jabatan_id') border-red-500 @else border-gray-300 @enderror">
+                    <option value="">Pilih jabatan (opsional)</option>
+                    @foreach ($daftarJabatan as $jabatan)
+                        <option value="{{ $jabatan->id }}" @selected(old('jabatan_id', $akun?->jabatan_id) == $jabatan->id)>
+                            {{ $jabatan->nama_jabatan }}
+                        </option>
+                    @endforeach
+                </select>
+                <p class="mt-1 text-xs text-gray-400">Digunakan pada pencetakan arsip CKP dan profil pegawai.</p>
+                @error('jabatan_id')
+                    <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                @enderror
             </div>
         </section>
 

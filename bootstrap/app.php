@@ -45,5 +45,6 @@ return Application::configure(basePath: dirname(__DIR__))
             fn($request, $e) => $request->is('api/*') || $request->expectsJson()
         );
     })->create();
-
-    
+    // ->withExceptions(function (Exceptions $exceptions) {
+    //     //
+    // })->create();

@@ -1,11 +1,15 @@
 <?php
 
 use App\Http\Controllers\Admin\BagianController;
+use App\Http\Controllers\Admin\JabatanController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\ImportMasterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExcelImportController;
 use App\Http\Controllers\KamusExcelController;
 use App\Http\Controllers\KamusKerjaController;
+use App\Http\Controllers\KepalaBagian\TugasAktifController;
+use App\Http\Controllers\KepalaBagian\TugasController as KabagTugasController;
 use App\Http\Controllers\KepalaBPS\RekapController;
 use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\ModeKerjaController;
@@ -14,6 +18,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SopController;
 use App\Http\Controllers\SopDelegasiController;
 use App\Http\Controllers\Staf\LaporanController;
+use App\Http\Controllers\CkpBuilderController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn() => redirect()->route('login'));
@@ -75,13 +80,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     | Mode ANGGOTA (staf, atau kepala tim yang sedang di mode anggota)
     |----------------------------------------------------------------------
     */
-    Route::middleware('mode:anggota')->group(function () {
-        Route::get('laporan/buat', [LaporanController::class, 'create'])->name('laporan.create');
-        Route::get('laporan/{laporan}/revisi', [LaporanController::class, 'edit'])->name('laporan.edit');
-        Route::resource('laporan', LaporanController::class)
-            ->only(['index', 'store', 'show', 'update', 'destroy']);
-  
-    });
+        Route::middleware('mode:anggota')->group(function () {
+                Route::get('laporan/buat', [LaporanController::class, 'create'])->name('laporan.create');
+                Route::get('laporan/ckp', [CkpBuilderController::class, 'index'])->name('laporan.ckp.form');
+                Route::post('laporan/ckp', [CkpBuilderController::class, 'store'])->name('laporan.ckp.store');
+                Route::get('laporan/ckp/arsip/{arsip}/download', [CkpBuilderController::class, 'download'])
+                    ->whereNumber('arsip')->name('laporan.ckp.download');
+                Route::delete('laporan/ckp/arsip/{arsip}', [CkpBuilderController::class, 'destroy'])
+                    ->whereNumber('arsip')->name('laporan.ckp.destroy');
+
+                Route::get('laporan/{laporan}/revisi', [LaporanController::class, 'edit'])->name('laporan.edit');
+                Route::resource('laporan', LaporanController::class)
+                    ->only(['index', 'store', 'show', 'update', 'destroy']);
+            });
 
     /*
     |----------------------------------------------------------------------
@@ -89,6 +100,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
     |----------------------------------------------------------------------
     */
     Route::middleware('mode:ketua')->name('kabag.')->group(function () {
+        // Route::get('dashboard/tim', [DashboardController::class, 'kabag'])->name('dashboard');
+
+        // Kunci parameters harus sama persis dengan nama resource (memakai tanda hubung)
+        // Route::resource('tugas-tim', KabagTugasController::class)
+        //     ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'])
+        //     ->parameters(['tugas-tim' => 'tugas'])
+        //     ->names('tugas');
+
+        // Route::resource('tugas-aktif', TugasAktifController::class)
+        //     ->only(['index', 'show'])
+        //     ->parameters(['tugas-aktif' => 'tugas'])
+        //     ->names('tugas-aktif');
+
+        Route::resource('laporan-tim', LaporanController::class)
+            ->only(['index', 'create', 'store', 'show', 'update', 'destroy'])
+            ->parameters(['laporan-tim' => 'laporan'])
+            ->names('laporan');
+        Route::get('laporan-tim/{laporan}/revisi', [LaporanController::class, 'edit'])->name('laporan.edit');
         Route::get('persetujuan-tim', [ApprovalController::class, 'index'])->name('approval.index');
         Route::get('persetujuan-tim/{laporan}', [ApprovalController::class, 'show'])->name('approval.show');
         Route::post('persetujuan-tim/{laporan}', [ApprovalController::class, 'proses'])->name('approval.proses');
@@ -134,6 +163,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('tim', BagianController::class)
             ->parameters(['tim' => 'bagian'])
             ->names('bagian');
+        Route::resource('jabatan', JabatanController::class);
+    });
+
+    Route::middleware(['auth', 'can:import-master-data'])->group(function () {
+        Route::get('/import-master', [ImportMasterController::class, 'index'])
+            ->name('imports.index');
+
+        Route::post('/import-master', [ImportMasterController::class, 'store'])
+            ->name('imports.store');
     });
 });
 

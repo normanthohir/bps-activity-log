@@ -6,6 +6,7 @@
             'judul' => 'Edit Akun: ' . $user->name,
             'deskripsi' => 'Perbarui informasi akun pegawai.',
             'tombol' => 'Simpan Perubahan',
+            'daftarJabatan' => $daftarJabatan,
         ])
         @if ($user->id !== auth()->id())
             <div class="animate-in delay-2 mt-5 overflow-hidden rounded-2xl border border-amber-200 bg-white">

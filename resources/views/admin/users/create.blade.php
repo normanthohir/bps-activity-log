@@ -5,6 +5,10 @@
             'judul' => 'Tambah Akun Pegawai',
             'deskripsi' => 'Buat akun baru untuk pegawai sistem.',
             'tombol' => 'Simpan',
+<<<<<<< HEAD
+=======
+            'daftarJabatan' => $daftarJabatan,
+>>>>>>> origin/fitur-baru
         ])
     </div>
 </x-app-layout>
