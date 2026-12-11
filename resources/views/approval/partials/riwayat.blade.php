@@ -20,11 +20,7 @@
                     </p>
                     <span
                         class="text-[11px] px-1.5 py-0.5 rounded-full {{ $disetujui ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">
-<<<<<<< HEAD
                         {{ $log->approver?->isKepalaBps() ? 'Kepala BPS' : 'Kepala Tim' }}
-=======
-                        {{ $log->approver?->isKepalaBps() ? 'Kepala BPS' : 'Ketua Tim' }}
->>>>>>> origin/fitur-baru
                     </span>
                 </div>
                 <p class="text-xs text-gray-400">{{ $log->created_at->format('d M Y, H:i') }}</p>

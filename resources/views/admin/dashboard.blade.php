@@ -1,6 +1,8 @@
+```blade
 {{-- resources/views/admin/dashboard.blade.php --}}
 @php
     $jam = now()->hour;
+
     $salam = match (true) {
         $jam < 11 => 'Selamat pagi',
         $jam < 15 => 'Selamat siang',
@@ -14,6 +16,7 @@
         'kepala_bagian' => 'bg-blue-50 text-blue-700 ring-blue-600/20',
         'staf' => 'bg-gray-100 text-gray-600 ring-gray-500/20',
     ];
+
     $roleNama = [
         'admin' => 'Admin',
         'kepala_bps' => 'Kepala BPS',
@@ -21,220 +24,430 @@
         'staf' => 'Staf',
     ];
 
-    // Dua angka ini opsional (diisi dari controller). Kalau belum ada, kartunya disembunyikan.
     $totalStaf = $totalStaf ?? null;
     $belumVerifikasi = $belumVerifikasi ?? null;
 
-    // Untuk batang perbandingan jumlah pegawai antar bagian
     $maks = max(1, (int) $bagianList->max('pegawai_count'));
 
-    // Bagian yang belum punya kepala tim
-    $bagianTanpaKepala = $bagianList->filter(fn ($b) => ! $b->kepalaBagian)->values();
+    $bagianTanpaKepala = $bagianList
+        ->filter(fn ($b) => ! $b->kepalaBagian)
+        ->values();
 
-    $adaMasalah = ($belumVerifikasi ?? 0) > 0 || $bagianTanpaKepala->isNotEmpty();
+    $adaMasalah = ($belumVerifikasi ?? 0) > 0
+        || $bagianTanpaKepala->isNotEmpty();
+
+    $statistik = [
+        [
+            'judul' => 'Total Akun',
+            'nilai' => $totalUser,
+            'keterangan' => 'Akun terdaftar',
+            'route' => route('admin.users.index'),
+            'warna' => 'blue',
+            'ikon' => 'users',
+        ],
+        [
+            'judul' => 'Bagian / Seksi',
+            'nilai' => $totalBagian,
+            'keterangan' => 'Unit organisasi',
+            'route' => route('admin.bagian.index'),
+            'warna' => 'emerald',
+            'ikon' => 'building',
+        ],
+        [
+            'judul' => 'Ketua Tim',
+            'nilai' => $totalKepalaBagian,
+            'keterangan' => 'Pemimpin tim',
+            'route' => route('admin.users.index', ['role' => 'kepala_bagian']),
+            'warna' => 'amber',
+            'ikon' => 'user-check',
+        ],
+    ];
+
+    if ($totalStaf !== null) {
+        $statistik[] = [
+            'judul' => 'Staf',
+            'nilai' => $totalStaf,
+            'keterangan' => 'Anggota tim',
+            'route' => route('admin.users.index', ['role' => 'staf']),
+            'warna' => 'violet',
+            'ikon' => 'users-round',
+        ];
+    }
 @endphp
 
 <x-app-layout>
-    <div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    <style>
+        @keyframes dashboard-enter {
+            from {
+                opacity: 0;
+                transform: translateY(14px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
 
-        {{-- Sambutan + aksi cepat --}}
-        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1F3864] to-[#2d5191] p-6 sm:p-8 mb-6">
-            <div class="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-white/5"></div>
-            <div class="absolute right-24 -bottom-16 w-40 h-40 rounded-full bg-white/5"></div>
+        @keyframes dashboard-progress {
+            from { width: 0; }
+        }
 
-            <div class="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-                <div>
-                    <p class="text-sm text-white/70">{{ now()->translatedFormat('l, d F Y') }}</p>
-                    <h1 class="text-2xl sm:text-3xl font-semibold text-white mt-1">
-                        {{ $salam }}, {{ strtok(auth()->user()->name, ' ') }}
+        @keyframes dashboard-float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-7px); }
+        }
+
+        .dashboard-enter {
+            animation: dashboard-enter .55s ease-out both;
+        }
+
+        .dashboard-delay-1 { animation-delay: .06s; }
+        .dashboard-delay-2 { animation-delay: .12s; }
+        .dashboard-delay-3 { animation-delay: .18s; }
+        .dashboard-delay-4 { animation-delay: .24s; }
+
+        .dashboard-card {
+            transition:
+                transform .22s ease,
+                box-shadow .22s ease,
+                border-color .22s ease;
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px -16px rgba(31, 56, 100, .32);
+        }
+
+        .dashboard-progress {
+            animation: dashboard-progress .9s ease-out both;
+        }
+
+        .dashboard-float {
+            animation: dashboard-float 5s ease-in-out infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .dashboard-enter,
+            .dashboard-delay-1,
+            .dashboard-delay-2,
+            .dashboard-delay-3,
+            .dashboard-delay-4,
+            .dashboard-progress,
+            .dashboard-float {
+                animation: none !important;
+            }
+
+            .dashboard-card {
+                transition: none !important;
+            }
+        }
+    </style>
+
+    <div class="mx-auto max-w-[1500px] space-y-5 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
+
+        {{-- HEADER / HERO --}}
+        <section class="dashboard-enter relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-[#142746] via-[#1F3864] to-[#31568E] px-5 py-6 shadow-lg shadow-[#1F3864]/10 sm:px-7 sm:py-7">
+            {{-- Dekorasi --}}
+            <div class="pointer-events-none absolute -right-12 -top-24 -z-10 h-64 w-64 rounded-full border-[35px] border-white/[0.045]"></div>
+            <div class="pointer-events-none absolute -bottom-24 right-1/4 -z-10 h-48 w-48 rounded-full bg-blue-300/[0.07] blur-2xl"></div>
+            <div class="pointer-events-none absolute right-[32%] top-0 -z-10 h-full w-px rotate-12 bg-white/[0.06]"></div>
+
+            <div class="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+                <div class="min-w-0">
+                    <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.08] px-3 py-1.5 text-xs font-medium text-blue-100">
+                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                        RAPI · BPS Kota Ambon
+                    </div>
+
+                    <p class="text-sm text-blue-100/80">
+                        {{ now()->translatedFormat('l, d F Y') }}
+                    </p>
+
+                    <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                        {{ $salam }}, {{ strtok(auth()->user()->name, ' ') }}!👋
                     </h1>
-                    <p class="text-sm text-white/70 mt-2 max-w-xl">
-                        Ringkasan pengguna dan struktur bagian pada sistem RAPI BPS Kota Ambon.
+
+                    <p class="mt-2 max-w-xl text-sm leading-6 text-blue-100/75">
+                        Pantau akun, struktur organisasi, dan kondisi sistem dalam satu dashboard.
                     </p>
                 </div>
 
-                <div class="flex flex-wrap gap-2">
+                <div class="flex shrink-0 flex-wrap items-center gap-2">
                     <a href="{{ route('admin.users.create') }}"
-                        class="inline-flex items-center gap-1.5 bg-white text-[#1F3864] hover:bg-white/90 text-sm font-semibold px-4 py-2.5 rounded-lg transition-colors">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                        class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#1F3864] shadow-sm transition hover:-translate-y-0.5 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-white/70">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5"/>
                         </svg>
                         Tambah akun
                     </a>
+
                     <a href="{{ route('admin.bagian.create') }}"
-                        class="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white text-sm font-medium px-4 py-2.5 rounded-lg ring-1 ring-inset ring-white/25 transition-colors">
+                        class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/[0.09] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/[0.17] focus:outline-none focus:ring-2 focus:ring-white/50">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18m6 0V11l-6-4M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>
+                        </svg>
                         Tambah bagian
                     </a>
                 </div>
             </div>
-        </div>
+        </section>
 
-        {{-- Kartu statistik --}}
-        <div class="grid grid-cols-2 {{ $totalStaf !== null ? 'lg:grid-cols-4' : 'lg:grid-cols-3' }} gap-4 mb-6">
+        {{-- STATISTIK --}}
+        <section class="grid grid-cols-2 gap-3 sm:gap-4 {{ count($statistik) === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3' }}">
+            @foreach ($statistik as $index => $item)
+                @php
+                    $warnaStatistik = [
+                        'blue' => [
+                            'icon' => 'bg-blue-50 text-blue-700',
+                            'number' => 'text-blue-950',
+                            'line' => 'bg-blue-600',
+                            'glow' => 'group-hover:bg-blue-100',
+                            'border' => 'group-hover:border-blue-200',
+                            'dot' => 'bg-blue-500',
+                        ],
+                        'emerald' => [
+                            'icon' => 'bg-emerald-50 text-emerald-700',
+                            'number' => 'text-emerald-950',
+                            'line' => 'bg-emerald-500',
+                            'glow' => 'group-hover:bg-emerald-100',
+                            'border' => 'group-hover:border-emerald-200',
+                            'dot' => 'bg-emerald-500',
+                        ],
+                        'amber' => [
+                            'icon' => 'bg-amber-50 text-amber-700',
+                            'number' => 'text-amber-950',
+                            'line' => 'bg-amber-500',
+                            'glow' => 'group-hover:bg-amber-100',
+                            'border' => 'group-hover:border-amber-200',
+                            'dot' => 'bg-amber-500',
+                        ],
+                        'violet' => [
+                            'icon' => 'bg-violet-50 text-violet-700',
+                            'number' => 'text-violet-950',
+                            'line' => 'bg-violet-500',
+                            'glow' => 'group-hover:bg-violet-100',
+                            'border' => 'group-hover:border-violet-200',
+                            'dot' => 'bg-violet-500',
+                        ],
+                    ][$item['warna']];
+                @endphp
 
-            <a href="{{ route('admin.users.index') }}"
-                class="group bg-white rounded-xl border border-gray-200 p-5 hover:border-[#1F3864]/40 hover:shadow-sm transition-all">
-                <div class="flex items-center justify-between">
-                    <span class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
-                        </svg>
-                    </span>
-                    <svg class="w-4 h-4 text-gray-300 group-hover:text-[#1F3864] transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                    </svg>
-                </div>
-                <p class="text-3xl font-semibold text-gray-900 mt-4">{{ $totalUser }}</p>
-                <p class="text-sm text-gray-500 mt-0.5">Total akun</p>
-            </a>
+                <a href="{{ $item['route'] }}"
+                    class="dashboard-enter dashboard-card group relative min-w-0 overflow-hidden rounded-2xl border border-gray-200/90 bg-white p-4 shadow-sm {{ 'dashboard-delay-' . min($index + 1, 4) }} {{ $warnaStatistik['border'] }} sm:p-5">
 
-            <a href="{{ route('admin.bagian.index') }}"
-                class="group bg-white rounded-xl border border-gray-200 p-5 hover:border-[#1F3864]/40 hover:shadow-sm transition-all">
-                <div class="flex items-center justify-between">
-                    <span class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21" />
-                        </svg>
-                    </span>
-                    <svg class="w-4 h-4 text-gray-300 group-hover:text-[#1F3864] transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                    </svg>
-                </div>
-                <p class="text-3xl font-semibold text-gray-900 mt-4">{{ $totalBagian }}</p>
-                <p class="text-sm text-gray-500 mt-0.5">Bagian / seksi</p>
-            </a>
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 sm:text-sm">
+                                {{ $item['judul'] }}
+                            </p>
 
-            <a href="{{ route('admin.users.index', ['role' => 'kepala_bagian']) }}"
-                class="group bg-white rounded-xl border border-gray-200 p-5 hover:border-[#1F3864]/40 hover:shadow-sm transition-all">
-                <div class="flex items-center justify-between">
-                    <span class="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-                        </svg>
-                    </span>
-                    <svg class="w-4 h-4 text-gray-300 group-hover:text-[#1F3864] transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                    </svg>
-                </div>
-                <p class="text-3xl font-semibold text-gray-900 mt-4">{{ $totalKepalaBagian }}</p>
-                <p class="text-sm text-gray-500 mt-0.5">Ketua tim</p>
-            </a>
+                            <p class="mt-3 text-3xl font-bold tracking-tight {{ $warnaStatistik['number'] }} sm:text-4xl">
+                                {{ number_format((int) $item['nilai'], 0, ',', '.') }}
+                            </p>
 
-            @if ($totalStaf !== null)
-                <a href="{{ route('admin.users.index', ['role' => 'staf']) }}"
-                    class="group bg-white rounded-xl border border-gray-200 p-5 hover:border-[#1F3864]/40 hover:shadow-sm transition-all">
-                    <div class="flex items-center justify-between">
-                        <span class="w-10 h-10 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center">
-                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
-                            </svg>
+                            <p class="mt-1.5 flex items-center gap-1.5 text-xs text-gray-500 sm:text-sm">
+                                <span class="h-1.5 w-1.5 shrink-0 rounded-full {{ $warnaStatistik['dot'] }}"></span>
+                                {{ $item['keterangan'] }}
+                            </p>
+                        </div>
+
+                        <div class="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl {{ $warnaStatistik['icon'] }} transition duration-300 group-hover:scale-105 sm:h-12 sm:w-12 sm:rounded-2xl">
+                            @if ($item['ikon'] === 'building')
+                                <svg class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18m6 0V11l-6-4M9 9h.01M9 12h.01M9 15h.01M9 18h.01"/>
+                                </svg>
+                            @elseif ($item['ikon'] === 'user-check')
+                                <svg class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM3.75 20.1a8.25 8.25 0 0 1 12.5-7.1M16 19l2 2 4-4"/>
+                                </svg>
+                            @elseif ($item['ikon'] === 'users-round')
+                                <svg class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm10 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                                </svg>
+                            @else
+                                <svg class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm10 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                                </svg>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="mt-4 flex items-center justify-between border-t border-gray-100 pt-3">
+                        <span class="text-xs font-medium text-gray-400 transition group-hover:text-gray-600">
+                            Lihat detail
                         </span>
-                        <svg class="w-4 h-4 text-gray-300 group-hover:text-[#1F3864] transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+
+                        <svg class="h-4 w-4 text-gray-400 transition duration-200 group-hover:translate-x-1 group-hover:text-[#1F3864]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/>
                         </svg>
                     </div>
-                    <p class="text-3xl font-semibold text-gray-900 mt-4">{{ $totalStaf }}</p>
-                    <p class="text-sm text-gray-500 mt-0.5">Staf</p>
+
+                    <div class="absolute bottom-0 left-0 h-[3px] w-0 {{ $warnaStatistik['line'] }} transition-all duration-300 group-hover:w-full"></div>
                 </a>
-            @endif
-        </div>
+            @endforeach
+        </section>
 
-        {{-- Perlu perhatian --}}
-        <div class="mb-6 rounded-xl border {{ $adaMasalah ? 'border-amber-200 bg-amber-50/60' : 'border-green-200 bg-green-50/60' }} p-5">
-            @if ($adaMasalah)
-                <div class="flex items-center gap-2 mb-3">
-                    <svg class="w-5 h-5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-                    </svg>
-                    <p class="text-sm font-semibold text-amber-900">Perlu perhatian</p>
-                </div>
-
-                <ul class="space-y-2">
-                    @if (($belumVerifikasi ?? 0) > 0)
-                        <li class="flex flex-wrap items-center justify-between gap-2 text-sm">
-                            <span class="text-amber-900">
-                                <span class="font-semibold">{{ $belumVerifikasi }}</span> akun belum memverifikasi email.
-                            </span>
-                            <a href="{{ route('admin.users.index', ['status' => 'belum']) }}"
-                                class="text-xs font-medium text-amber-800 hover:underline">Lihat daftar &rarr;</a>
-                        </li>
+        {{-- STATUS SISTEM --}}
+        <section class="dashboard-enter dashboard-delay-2 overflow-hidden rounded-2xl border {{ $adaMasalah ? 'border-amber-200 bg-white' : 'border-emerald-200 bg-white' }}">
+            <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:p-5">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl {{ $adaMasalah ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600' }}">
+                    @if ($adaMasalah)
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 4h.01M10.3 3.86 1.82 18.5A1.75 1.75 0 0 0 3.34 21h17.32a1.75 1.75 0 0 0 1.52-2.5L13.7 3.86a1.97 1.97 0 0 0-3.4 0Z"/>
+                        </svg>
+                    @else
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6"/>
+                        </svg>
                     @endif
-
-                    @foreach ($bagianTanpaKepala as $b)
-                        <li class="flex flex-wrap items-center justify-between gap-2 text-sm">
-                            <span class="text-amber-900">
-                                <span class="font-semibold">{{ $b->nama_bagian }}</span> belum memiliki kepala tim.
-                            </span>
-                            <a href="{{ route('admin.bagian.edit', $b) }}"
-                                class="text-xs font-medium text-amber-800 hover:underline">Atur sekarang &rarr;</a>
-                        </li>
-                    @endforeach
-                </ul>
-            @else
-                <div class="flex items-center gap-2">
-                    <svg class="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <p class="text-sm font-medium text-green-800">Semua beres. Tidak ada yang perlu ditindaklanjuti.</p>
                 </div>
-            @endif
-        </div>
 
-        <div class="grid grid-cols-1 xl:grid-cols-5 gap-6">
+                <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-sm font-bold {{ $adaMasalah ? 'text-amber-950' : 'text-emerald-950' }}">
+                            {{ $adaMasalah ? 'Perlu perhatian' : 'Semua sistem terpantau' }}
+                        </h2>
 
-            {{-- Akun terbaru --}}
-            <div class="xl:col-span-3 bg-white rounded-xl border border-gray-200 overflow-hidden">
-                <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-                    <div>
-                        <h2 class="font-semibold text-gray-900">Akun terbaru</h2>
-                        <p class="text-xs text-gray-500 mt-0.5">10 akun yang terakhir dibuat</p>
+                        <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide {{ $adaMasalah ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800' }}">
+                            {{ $adaMasalah ? 'Tindak lanjut' : 'Kondisi baik' }}
+                        </span>
                     </div>
+
+                    @if ($adaMasalah)
+                        <p class="mt-1 text-xs leading-5 text-gray-500">
+                            Ada beberapa hal yang perlu diperiksa oleh administrator.
+                        </p>
+
+                        <div class="mt-3 space-y-2">
+                            @if (($belumVerifikasi ?? 0) > 0)
+                                <div class="flex flex-col gap-2 rounded-xl bg-amber-50/70 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                                    <p class="text-sm text-gray-700">
+                                        <span class="font-bold text-amber-800">{{ $belumVerifikasi }}</span>
+                                        akun belum memverifikasi email.
+                                    </p>
+
+                                    <a href="{{ route('admin.users.index', ['status' => 'belum']) }}"
+                                        class="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-amber-800 hover:underline">
+                                        Periksa akun
+                                        <span aria-hidden="true">→</span>
+                                    </a>
+                                </div>
+                            @endif
+
+                            @foreach ($bagianTanpaKepala as $b)
+                                <div class="flex flex-col gap-2 rounded-xl bg-amber-50/70 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                                    <p class="break-words text-sm text-gray-700">
+                                        <span class="font-semibold">{{ $b->nama_bagian }}</span>
+                                        belum memiliki ketua tim.
+                                    </p>
+
+                                    <a href="{{ route('admin.bagian.edit', $b) }}"
+                                        class="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-amber-800 hover:underline">
+                                        Atur sekarang
+                                        <span aria-hidden="true">→</span>
+                                    </a>
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <p class="mt-1 text-sm leading-5 text-gray-500">
+                            Tidak ada akun yang perlu diverifikasi atau bagian tanpa ketua tim berdasarkan data yang tersedia.
+                        </p>
+                    @endif
+                </div>
+            </div>
+        </section>
+
+        {{-- KONTEN BAWAH --}}
+        <section class="grid grid-cols-1 items-start gap-5 xl:grid-cols-5">
+
+            {{-- AKUN TERBARU --}}
+            <div class="dashboard-enter dashboard-delay-3 min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm xl:col-span-3">
+                <div class="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-5">
+                    <div class="flex min-w-0 items-center gap-3">
+                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#1F3864]">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm10 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                            </svg>
+                        </div>
+
+                        <div class="min-w-0">
+                            <h2 class="text-sm font-bold text-gray-900 sm:text-base">Akun terbaru</h2>
+                            <p class="mt-0.5 text-xs text-gray-500">10 akun yang terakhir dibuat</p>
+                        </div>
+                    </div>
+
                     <a href="{{ route('admin.users.index') }}"
-                        class="text-sm font-medium text-[#1F3864] hover:underline">Lihat semua</a>
+                        class="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#1F3864] transition hover:gap-2 sm:text-sm">
+                        Lihat semua
+                        <span aria-hidden="true">→</span>
+                    </a>
                 </div>
 
                 @if ($usersTerbaru->isEmpty())
-                    <p class="text-sm text-gray-400 text-center py-12">Belum ada akun.</p>
+                    <div class="px-4 py-12 text-center">
+                        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-50 text-gray-400">
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/>
+                            </svg>
+                        </div>
+                        <p class="mt-3 text-sm font-medium text-gray-700">Belum ada akun</p>
+                        <p class="mt-1 text-xs text-gray-400">Akun yang baru dibuat akan muncul di sini.</p>
+                    </div>
                 @else
                     <div class="overflow-x-auto">
-                        <table class="w-full text-sm">
+                        <table class="w-full text-left text-sm">
                             <thead>
-                                <tr class="text-left text-xs text-gray-500 uppercase tracking-wide bg-gray-50 border-b border-gray-200">
-                                    <th class="py-2.5 px-5 font-medium">Pegawai</th>
-                                    <th class="py-2.5 px-5 font-medium">Role</th>
-                                    <th class="py-2.5 px-5 font-medium hidden sm:table-cell">Bagian</th>
-                                    <th class="py-2.5 px-5 font-medium text-right">Status</th>
+                                <tr class="border-b border-gray-100 bg-gray-50/80 text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+                                    <th class="px-4 py-3 sm:px-5">Pegawai</th>
+                                    <th class="px-3 py-3">Role</th>
+                                    <th class="hidden px-3 py-3 lg:table-cell">Bagian</th>
+                                    <th class="px-4 py-3 text-right sm:px-5">Status</th>
                                 </tr>
                             </thead>
+
                             <tbody class="divide-y divide-gray-100">
                                 @foreach ($usersTerbaru as $user)
-                                    <tr class="hover:bg-gray-50/70 transition-colors">
-                                        <td class="py-2 px-5">
-                                            <div class="flex items-center gap-3">
-                                                <div class="min-w-0">
-                                                    <p class="font-medium text-gray-900 truncate">{{ Str::limit($user->name,30, '...') }}</p>
-                                                    <p class="text-xs text-gray-500 truncate">{{ $user->email }}</p>
-                                                </div>
+                                    <tr class="group transition-colors duration-200 hover:bg-blue-50/40">
+                                        <td class="max-w-[220px] px-4 py-3 sm:px-5">
+                                            <div class="min-w-0">
+                                                <p class="truncate text-sm font-semibold text-gray-800">
+                                                    {{ Str::limit($user->name, 30, '...') }}
+                                                </p>
+                                                <p class="mt-0.5 truncate text-xs text-gray-500">
+                                                    {{ $user->email }}
+                                                </p>
+
+                                                <p class="mt-1 truncate text-[11px] text-gray-400 lg:hidden">
+                                                    {{ $user->bagian?->nama_bagian ?? 'Belum ada bagian' }}
+                                                </p>
                                             </div>
                                         </td>
-                                        <td class="py-3 px-5">
-                                            <span class="inline-flex text-xs font-medium px-2.5 py-1 rounded-full ring-1 ring-inset {{ $roleGaya[$user->role] ?? $roleGaya['staf'] }}">
+
+                                        <td class="whitespace-nowrap px-3 py-3">
+                                            <span class="inline-flex rounded-full px-2 py-1 text-[10px] font-semibold ring-1 ring-inset sm:text-xs {{ $roleGaya[$user->role] ?? $roleGaya['staf'] }}">
                                                 {{ $roleNama[$user->role] ?? $user->role }}
                                             </span>
                                         </td>
-                                        <td class="py-3 px-5 text-gray-600 hidden sm:table-cell">
-                                            {{ $user->bagian?->nama_bagian ?? '—' }}
+
+                                        <td class="hidden max-w-[170px] px-3 py-3 lg:table-cell">
+                                            <p class="truncate text-xs text-gray-600">
+                                                {{ $user->bagian?->nama_bagian ?? '—' }}
+                                            </p>
                                         </td>
-                                        <td class="py-3 px-5 text-right">
+
+                                        <td class="whitespace-nowrap px-4 py-3 text-right sm:px-5">
                                             @if ($user->hasVerifiedEmail())
-                                                <span class="inline-flex items-center gap-1 text-[11px] font-medium text-green-700">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>
-                                                    Terverifikasi
+                                                <span class="inline-flex items-center justify-end gap-1.5 text-[10px] font-medium text-emerald-700 sm:text-xs">
+                                                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                                                    <span class="hidden sm:inline">Terverifikasi</span>
+                                                    <span class="sm:hidden">Aktif</span>
                                                 </span>
                                             @else
-                                                <span class="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                                                    Belum verifikasi
+                                                <span class="inline-flex items-center justify-end gap-1.5 text-[10px] font-medium text-amber-700 sm:text-xs">
+                                                    <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                                                    <span class="hidden sm:inline">Belum verifikasi</span>
+                                                    <span class="sm:hidden">Belum</span>
                                                 </span>
                                             @endif
                                         </td>
@@ -244,47 +457,107 @@
                         </table>
                     </div>
                 @endif
+
+                <div class="flex items-center justify-between border-t border-gray-100 bg-gray-50/50 px-4 py-3 sm:px-5">
+                    <p class="text-[11px] text-gray-500">
+                        Menampilkan akun terbaru
+                    </p>
+
+                    <a href="{{ route('admin.users.index') }}"
+                        class="text-xs font-semibold text-[#1F3864] hover:underline">
+                        Kelola akun
+                    </a>
+                </div>
             </div>
 
-            {{-- Pegawai per bagian --}}
-            <div class="xl:col-span-2 bg-white rounded-xl border border-gray-200 overflow-hidden">
-                <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-                    <div>
-                        <h2 class="font-semibold text-gray-900">Pegawai per bagian</h2>
-                        <p class="text-xs text-gray-500 mt-0.5">Termasuk ketua tim</p>
+            {{-- PEGAWAI PER BAGIAN --}}
+            <div class="dashboard-enter dashboard-delay-4 min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm xl:col-span-2">
+                <div class="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-5">
+                    <div class="flex min-w-0 items-center gap-3">
+                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18m6 0V11l-6-4M9 9h.01M9 12h.01M9 15h.01M9 18h.01"/>
+                            </svg>
+                        </div>
+
+                        <div class="min-w-0">
+                            <h2 class="text-sm font-bold text-gray-900 sm:text-base">Pegawai per bagian</h2>
+                            <p class="mt-0.5 text-xs text-gray-500">Termasuk ketua tim</p>
+                        </div>
                     </div>
+
                     <a href="{{ route('admin.bagian.index') }}"
-                        class="text-sm font-medium text-[#1F3864] hover:underline">Kelola</a>
+                        class="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#1F3864] transition hover:gap-2 sm:text-sm">
+                        Kelola
+                        <span aria-hidden="true">→</span>
+                    </a>
                 </div>
 
                 @if ($bagianList->isEmpty())
-                    <p class="text-sm text-gray-400 text-center py-12">Belum ada bagian.</p>
+                    <div class="px-4 py-12 text-center">
+                        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-50 text-gray-400">
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18"/>
+                            </svg>
+                        </div>
+                        <p class="mt-3 text-sm font-medium text-gray-700">Belum ada bagian</p>
+                        <p class="mt-1 text-xs text-gray-400">Tambahkan bagian untuk mulai mengelola pegawai.</p>
+                    </div>
                 @else
                     <ul class="divide-y divide-gray-100">
                         @foreach ($bagianList as $bagian)
-                            <li class="px-5 py-3.5">
+                            @php
+                                $persentase = min(
+                                    100,
+                                    round(($bagian->pegawai_count / $maks) * 100)
+                                );
+                            @endphp
+
+                            <li class="group px-4 py-3.5 transition-colors duration-200 hover:bg-gray-50/80 sm:px-5">
                                 <div class="flex items-start justify-between gap-3">
-                                    <div class="min-w-0">
-                                        <p class="text-sm font-medium text-gray-900 truncate">{{ $bagian->nama_bagian }}</p>
-                                        <p class="text-xs mt-0.5 truncate {{ $bagian->kepalaBagian ? 'text-gray-500' : 'text-amber-600' }}">
-                                            {{ $bagian->kepalaBagian ? 'Ketua tim: ' . $bagian->kepalaBagian->name : 'Belum ada ketua tim' }}
+                                    <div class="min-w-0 flex-1">
+                                        <p class="break-words text-sm font-semibold leading-5 text-gray-800 transition-colors group-hover:text-[#1F3864]">
+                                            {{ $bagian->nama_bagian }}
+                                        </p>
+
+                                        <p class="mt-1 truncate text-xs {{ $bagian->kepalaBagian ? 'text-gray-500' : 'font-medium text-amber-600' }}">
+                                            {{ $bagian->kepalaBagian
+                                                ? 'Ketua tim: ' . $bagian->kepalaBagian->name
+                                                : 'Belum ada ketua tim' }}
                                         </p>
                                     </div>
-                                    <div class="text-right shrink-0">
-                                        <p class="text-sm font-semibold text-gray-900">{{ $bagian->pegawai_count }}</p>
-                                        <p class="text-[10px] text-gray-400 uppercase tracking-wide">{{ $bagian->kode_bagian }}</p>
+
+                                    <div class="shrink-0 text-right">
+                                        <p class="text-lg font-bold leading-5 text-gray-900">
+                                            {{ $bagian->pegawai_count }}
+                                        </p>
+                                        <p class="mt-1 text-[10px] font-medium uppercase tracking-wider text-gray-400">
+                                            {{ $bagian->kode_bagian }}
+                                        </p>
                                     </div>
                                 </div>
-                                <div class="h-1.5 bg-gray-100 rounded-full mt-2.5 overflow-hidden">
-                                    <div class="h-full rounded-full bg-[#1F3864]"
-                                        style="width: {{ round(($bagian->pegawai_count / $maks) * 100) }}%"></div>
+
+                                <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-100">
+                                    <div
+                                        class="dashboard-progress h-full rounded-full {{ $bagian->kepalaBagian ? 'bg-gradient-to-r from-[#1F3864] to-blue-400' : 'bg-gradient-to-r from-amber-400 to-orange-300' }}"
+                                        style="width: {{ $persentase }}%">
+                                    </div>
                                 </div>
                             </li>
                         @endforeach
                     </ul>
                 @endif
-            </div>
-        </div>
 
+                <div class="border-t border-gray-100 bg-gray-50/50 px-4 py-3 sm:px-5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs text-gray-500">Total bagian</span>
+                        <span class="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-[#1F3864] ring-1 ring-gray-200">
+                            {{ $totalBagian }} bagian
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </section>
     </div>
 </x-app-layout>
+```

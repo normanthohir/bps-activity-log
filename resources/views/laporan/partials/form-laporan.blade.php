@@ -119,21 +119,6 @@
             <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">Kegiatan</h2>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-<<<<<<< HEAD
-                <div>
-                    <label for="tanggal" class="{{ $labelKelas }}">Tanggal <span
-                            class="text-red-500">*</span></label>
-                    <input id="tanggal" type="date" name="tanggal" required min="{{ $tanggalMin }}"
-                        value="{{ old('tanggal', $edit ? $tanggalAsli : now()->toDateString()) }}"
-                        class="{{ $inputKelas }} @error('tanggal') border-red-500 @else border-gray-300 @enderror">
-                    <p class="mt-1 text-xs text-gray-400">
-                        {{ $edit ? 'Tanggal lampau hanya boleh tanggal asli laporan ini.' : 'Tidak bisa memilih tanggal yang sudah lewat.' }}
-                    </p>
-                    @error('tanggal')
-                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-=======
                <div>
                 <label for="tanggal" class="{{ $labelKelas }}">Tanggal <span
                         class="text-red-500">*</span></label>
@@ -148,7 +133,6 @@
                     <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                 @enderror
             </div>
->>>>>>> origin/fitur-baru
 
                 <div>
                     <label for="tugas_id" class="{{ $labelKelas }}">Terkait Pekerjaan</label>

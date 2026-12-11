@@ -20,7 +20,7 @@
                 </div>
             @endforeach
             <div class="flex justify-end gap-3"><a href="{{ route('kamus.index') }}"
-                    class="px-4 py-2 border rounded-lg">Batal</a>
+                    class="px-4 py-2 border rounded-lg">Kembali</a>
                 <x-submit-button type="submit" onclick="submit()">
                     Simpan Perubahan
                 </x-submit-button>
