@@ -3,78 +3,91 @@
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
                 <h1 class="text-2xl font-bold">Kamus Kerja</h1>
-                <p class="text-sm text-slate-500">Referensi judul pekerjaan yang bisa dipilih saat memberi tugas. Nama
-                    wajib; Input, Proses, Output opsional.</p>
+                <p class="text-sm text-slate-500">
+                    @if ($bolehKelola)
+                        Referensi judul pekerjaan yang bisa dipilih saat memberi tugas. Nama wajib; Input, Proses,
+                        Output opsional.
+                    @else
+                        Referensi judul pekerjaan yang digunakan dalam pemberian tugas. Halaman ini hanya untuk
+                        dilihat.
+                    @endif
+                </p>
             </div>
         </div>
 
-        <div class="grid lg:grid-cols-2 gap-4">
-            <form method="POST" action="{{ route('kamus.store') }}" x-data="{ loading: false }" x-on:submit="loading = true"
-                class="bg-white rounded-xl p-5 border space-y-3">
-                @csrf
-                <h2 class="font-semibold text-blue-900">Tambah Kamus Kerja</h2>
-                <div><label class="block text-sm font-medium mb-1">Nama pekerjaan *</label><input name="nama"
-                        required maxlength="255" value="{{ old('nama') }}" class="w-full rounded-lg border-slate-300"
-                        placeholder="Contoh: Validasi data hasil survei"></div>
-                @if (!auth()->user()->isAdmin())
-                    <div><label class="block text-sm font-medium mb-1">Tim pemilik *</label><select name="bagian_id"
-                            required class="w-full rounded-lg border-slate-300">
-                            <option value="">Pilih tim</option>
-                            @foreach ($timPilihan as $t)
-                                <option value="{{ $t->id }}" @selected(old('bagian_id') == $t->id)>{{ $t->kode_bagian }} —
-                                    {{ $t->nama_bagian }}</option>
-                            @endforeach
-                        </select>
+        {{-- Form tambah & import: hanya untuk Admin dan Ketua Tim (mode ketua) --}}
+        @if ($bolehKelola)
+            <div class="grid lg:grid-cols-2 gap-4">
+                <form method="POST" action="{{ route('kamus.store') }}" x-data="{ loading: false }"
+                    x-on:submit="loading = true" class="bg-white rounded-xl p-5 border space-y-3">
+                    @csrf
+                    <h2 class="font-semibold text-blue-900">Tambah Kamus Kerja</h2>
+                    <div><label class="block text-sm font-medium mb-1">Nama pekerjaan *</label><input name="nama"
+                            required maxlength="255" value="{{ old('nama') }}"
+                            class="w-full rounded-lg border-slate-300"
+                            placeholder="Contoh: Validasi data hasil survei"></div>
+                    @if (!auth()->user()->isAdmin())
+                        <div><label class="block text-sm font-medium mb-1">Tim pemilik *</label><select
+                                name="bagian_id" required class="w-full rounded-lg border-slate-300">
+                                <option value="">Pilih tim</option>
+                                @foreach ($timPilihan as $t)
+                                    <option value="{{ $t->id }}" @selected(old('bagian_id') == $t->id)>
+                                        {{ $t->kode_bagian }} — {{ $t->nama_bagian }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @else
+                        <div class="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900">Entri Admin adalah Kamus
+                            Kerja kantor, dapat dipakai seluruh tim.</div>
+                    @endif
+                    <div><label class="block text-sm mb-1">Input (opsional)</label>
+                        <textarea name="input" rows="2" class="w-full rounded-lg border-slate-300">{{ old('input') }}</textarea>
                     </div>
-                @else
-                    <div class="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900">Entri Admin adalah Kamus Kerja
-                        kantor, dapat dipakai seluruh tim.</div>
-                @endif
-                <div><label class="block text-sm mb-1">Input (opsional)</label>
-                    <textarea name="input" rows="2" class="w-full rounded-lg border-slate-300">{{ old('input') }}</textarea>
-                </div>
-                <div><label class="block text-sm mb-1">Proses (opsional)</label>
-                    <textarea name="proses" rows="2" class="w-full rounded-lg border-slate-300">{{ old('proses') }}</textarea>
-                </div>
-                <div><label class="block text-sm mb-1">Output (opsional)</label>
-                    <textarea name="output" rows="2" class="w-full rounded-lg border-slate-300">{{ old('output') }}</textarea>
-                </div>
-
-                <x-submit-button type="submit" onclick="submit()">
-                    Tambah Kamus
-                </x-submit-button>
-            </form>
-            <form method="POST" enctype="multipart/form-data" action="{{ route('kamus.import-excel') }}"
-                class="bg-white rounded-xl p-5 border space-y-3" x-data="{ loading: false }" x-on:submit="loading = true">
-                @csrf
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="font-semibold text-blue-900">Import Excel – Kamus Kerja</h2><a
-                        class="px-3 py-2 border border-blue-800 text-blue-800 rounded-lg text-sm"
-                        href="{{ route('kamus.template-excel') }}">↓ Unduh Template Excel</a>
-                </div>
-                <p class="text-xs text-slate-500">Pada sheet “Kamus Kerja”, hanya nama yang wajib. Input, Proses, Output
-                    boleh kosong. File maks. 5 MB.</p>
-                @if (!auth()->user()->isAdmin())
-                    <div><label class="block text-sm font-medium mb-1">Tim pemilik hasil impor *</label><select
-                            name="bagian_id" required class="w-full rounded-lg border-slate-300">
-                            <option value="">Pilih tim</option>
-                            @foreach ($timPilihan as $t)
-                                <option value="{{ $t->id }}" @selected(old('bagian_id') == $t->id)>{{ $t->kode_bagian }}
-                                    — {{ $t->nama_bagian }}</option>
-                            @endforeach
-                        </select>
+                    <div><label class="block text-sm mb-1">Proses (opsional)</label>
+                        <textarea name="proses" rows="2" class="w-full rounded-lg border-slate-300">{{ old('proses') }}</textarea>
                     </div>
-                @endif
-                <input type="file" name="file_excel" accept=".xlsx" required class="block text-sm w-full">
+                    <div><label class="block text-sm mb-1">Output (opsional)</label>
+                        <textarea name="output" rows="2" class="w-full rounded-lg border-slate-300">{{ old('output') }}</textarea>
+                    </div>
 
-                {{-- <button class="bg-[#1F3864] text-white px-4 py-2 rounded-lg">Import Excel</button> --}}
-                <x-submit-button type="submit" onclick="submit()">
-                    Import Excel
-                </x-submit-button>
-                <p class="text-xs text-slate-500">Impor tambah-data saja. Bila ada duplikat/kesalahan, seluruh file
-                    ditolak.</p>
-            </form>
-        </div>
+                    <x-submit-button type="submit" onclick="submit()">
+                        Tambah Kamus
+                    </x-submit-button>
+                </form>
+
+                <form method="POST" enctype="multipart/form-data" action="{{ route('kamus.import-excel') }}"
+                    class="bg-white rounded-xl p-5 border space-y-3" x-data="{ loading: false }"
+                    x-on:submit="loading = true">
+                    @csrf
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="font-semibold text-blue-900">Import Excel – Kamus Kerja</h2><a
+                            class="px-3 py-2 border border-blue-800 text-blue-800 rounded-lg text-sm"
+                            href="{{ route('kamus.template-excel') }}">↓ Unduh Template Excel</a>
+                    </div>
+                    <p class="text-xs text-slate-500">Pada sheet “Kamus Kerja”, hanya nama yang wajib. Input, Proses,
+                        Output boleh kosong. File maks. 5 MB.</p>
+                    @if (!auth()->user()->isAdmin())
+                        <div><label class="block text-sm font-medium mb-1">Tim pemilik hasil impor *</label><select
+                                name="bagian_id" required class="w-full rounded-lg border-slate-300">
+                                <option value="">Pilih tim</option>
+                                @foreach ($timPilihan as $t)
+                                    <option value="{{ $t->id }}" @selected(old('bagian_id') == $t->id)>
+                                        {{ $t->kode_bagian }} — {{ $t->nama_bagian }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
+                    <input type="file" name="file_excel" accept=".xlsx" required class="block text-sm w-full">
+
+                    <x-submit-button type="submit" onclick="submit()">
+                        Import Excel
+                    </x-submit-button>
+                    <p class="text-xs text-slate-500">Impor tambah-data saja. Bila ada duplikat/kesalahan, seluruh
+                        file ditolak.</p>
+                </form>
+            </div>
+        @endif
+
         {{-- Daftar Kamus Kerja --}}
         @if ($kamus->count())
             <div class="overflow-hidden rounded-xl border border-gray-200 bg-white">
@@ -85,17 +98,18 @@
                     <div class="col-span-5">Nama Pekerjaan</div>
                     <div class="col-span-3">Lingkup</div>
                     <div class="col-span-3">Tahapan</div>
-                    <div class="col-span-1 text-right">Aksi</div>
+                    <div class="col-span-1 text-right">{{ $bolehKelola ? 'Aksi' : '' }}</div>
                 </div>
 
                 <div class="divide-y divide-gray-100">
                     @foreach ($kamus as $k)
                         @php
                             $bolehMengelola =
-                                auth()->user()->isAdmin() ||
-                                ($k->bagian_id &&
-                                    auth()->user()->memimpinTim($k->bagian_id) &&
-                                    (int) $k->dibuat_oleh === (int) auth()->id());
+                                $bolehKelola &&
+                                (auth()->user()->isAdmin() ||
+                                    ($k->bagian_id &&
+                                        auth()->user()->memimpinTim($k->bagian_id) &&
+                                        (int) $k->dibuat_oleh === (int) auth()->id()));
 
                             $tahapan = collect([
                                 'Input' => $k->input,
@@ -143,7 +157,7 @@
                                                     $k->nama .
                                                     '? Tindakan ini tidak bisa dibatalkan.'" />
                                         </div>
-                                    @else
+                                    @elseif ($bolehKelola)
                                         <span class="text-xs text-gray-300">—</span>
                                     @endif
                                 </div>
