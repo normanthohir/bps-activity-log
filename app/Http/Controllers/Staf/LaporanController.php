@@ -53,6 +53,7 @@ class LaporanController extends Controller
         return view('laporan.show', compact('laporan'));
     }
 
+
     public function create(Request $request): View
     {
         // Pekerjaan yang sudah punya laporan dari pengguna ini
@@ -99,9 +100,13 @@ class LaporanController extends Controller
                 ]);
             }
         }
+        // $data['user_id'] = $request->user()->id;
+        // $data['status'] = $data['aksi'] === 'ajukan' ? 'menunggu' : 'draft';
+        // unset($data['aksi']);
         $data['user_id'] = $request->user()->id;
-        $data['status'] = $data['aksi'] === 'ajukan' ? 'menunggu' : 'draft';
-        unset($data['aksi']);
+        $data['status'] = 'menunggu';
+        unset($data['aksi']); // Boleh tetap ada untuk membersihkan array $data jika input 'aksi' masih terkirim dari form
+
 
         $laporan = LaporanHarian::create($data);
 
@@ -172,7 +177,8 @@ class LaporanController extends Controller
             ? null
             : trim((string) ($data['alasan'] ?? ''));
 
-        $data['status'] = $data['aksi'] === 'ajukan' ? 'menunggu' : 'draft';
+        // $data['status'] = $data['aksi'] === 'ajukan' ? 'menunggu' : 'draft';
+         $data['status'] = 'menunggu';
         unset($data['aksi']);
 
         $laporan->update($data);
