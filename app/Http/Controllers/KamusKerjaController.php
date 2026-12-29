@@ -10,9 +10,16 @@ use Illuminate\Validation\ValidationException;
 
 class KamusKerjaController extends Controller
 {
+    private function bolehLihat(Request $request): void
+    {
+        $user = $request->user();
+        abort_unless($user->isAdmin() || $user->isKepalaBps() || ModeKerja::ketuaAktif($user), 403);
+    }
+
     private function bolehKelola(Request $request): void
     {
-        abort_unless($request->user()->isAdmin() || ModeKerja::ketuaAktif($request->user()), 403);
+        $user = $request->user();
+        abort_unless($user->isAdmin() || ModeKerja::ketuaAktif($user), 403);
     }
 
     private function timPilihan(Request $request)
@@ -31,12 +38,16 @@ class KamusKerjaController extends Controller
 
     public function index(Request $request)
     {
-        $this->bolehKelola($request);
-        $kamus = KamusKerja::tersediaUntuk($request->user())->with('bagian')
-            ->when($request->filled('cari'), fn ($q) => $q->where('nama', 'like', '%'.$request->input('cari').'%'))
+        $this->bolehLihat($request);
+        $user = $request->user();
+        $bolehKelola = $user->isAdmin() || ModeKerja::ketuaAktif($user);
+
+        $kamus = KamusKerja::tersediaUntuk($user)->with('bagian')
+            ->when($request->filled('cari'), fn($q) => $q->where('nama', 'like', '%' . $request->input('cari') . '%'))
             ->orderBy('nama')->paginate(20)->withQueryString();
-        $timPilihan = $this->timPilihan($request);
-        return view('kamus.index', compact('kamus', 'timPilihan'));
+        $timPilihan = $bolehKelola ? $this->timPilihan($request) : collect();
+
+        return view('kamus.index', compact('kamus', 'timPilihan', 'bolehKelola'));
     }
 
     public function store(Request $request)
@@ -44,7 +55,9 @@ class KamusKerjaController extends Controller
         $this->bolehKelola($request);
         $data = $request->validate([
             'nama' => 'required|string|max:255',
-            'input' => 'nullable|string', 'proses' => 'nullable|string', 'output' => 'nullable|string',
+            'input' => 'nullable|string',
+            'proses' => 'nullable|string',
+            'output' => 'nullable|string',
             'bagian_id' => 'nullable|integer|exists:bagian,id',
         ]);
         $this->periksaTim($request, $data['bagian_id'] ?? null);
@@ -84,7 +97,9 @@ class KamusKerjaController extends Controller
         $this->bolehUbah($request, $kamus);
         $data = $request->validate([
             'nama' => 'required|string|max:255',
-            'input' => 'nullable|string', 'proses' => 'nullable|string', 'output' => 'nullable|string',
+            'input' => 'nullable|string',
+            'proses' => 'nullable|string',
+            'output' => 'nullable|string',
         ]);
         $this->periksaDuplikat($data['nama'], $kamus->bagian_id, $kamus->id);
         $kamus->update($data);

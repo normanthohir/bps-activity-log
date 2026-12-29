@@ -29,6 +29,8 @@ class MenuNavigasi
         $standar = [self::tautan('Daftar SOP', 'sop.index')];
         if ($admin || $ketua) {
             $standar[] = self::tautan('Tambah SOP', 'sop.create');
+        }
+        if ($admin || $ketua || $kepala) {
             $standar[] = self::tautan('Kamus Kerja', 'kamus.index');
         }
 
@@ -55,24 +57,24 @@ class MenuNavigasi
                 ['laporan', 'kabag.laporan', 'kabag.approval', 'kepala-bps.rekap', 'kepala-bps.approval'],
                 $monitoring
             );
-        if (in_array($user->role, ['staf', 'kepala_bagian'], true) && $anggota) {
-                    $kelompok[] = self::bagian(
-                        'ckp',
-                        'Buat CKP',
-                        ['laporan.ckp'],
-                        [self::tautan('Buat CKP', 'laporan.ckp.form', 'persetujuan')]
-                    );
-                }
+            if (in_array($user->role, ['staf', 'kepala_bagian'], true) && $anggota) {
+                $kelompok[] = self::bagian(
+                    'ckp',
+                    'Buat CKP',
+                    ['laporan.ckp'],
+                    [self::tautan('Buat CKP', 'laporan.ckp.form', 'persetujuan')]
+                );
+            }
         }
-        
+
 
         if ($admin) {
-                    $kelompok[] = self::bagian('administrasi', 'Administrasi', ['admin'], [
-                        self::tautan('Kelola Akun Pegawai', 'admin.users.index'),
-                        self::tautan('Kelola Tim', 'admin.bagian.index'),
-                        self::tautan('Kelola Jabatan', 'admin.jabatan.index'),
-                    ]);
-                }
+            $kelompok[] = self::bagian('administrasi', 'Administrasi', ['admin'], [
+                self::tautan('Kelola Akun Pegawai', 'admin.users.index'),
+                self::tautan('Kelola Tim', 'admin.bagian.index'),
+                self::tautan('Kelola Jabatan', 'admin.jabatan.index'),
+            ]);
+        }
 
         return $kelompok;
     }

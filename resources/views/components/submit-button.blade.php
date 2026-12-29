@@ -1,8 +1,10 @@
+
+{{-- resources/views/components/submit-button.blade.php --}}
+
 @props([
     'type' => 'submit',
-    'onclick' => null, 
-    'loading' => 'loading', 
-    'variant' => 'solid', 
+    'loading' => 'loading',
+    'variant' => 'solid',
 ])
 
 @php
@@ -14,13 +16,24 @@
     };
 @endphp
 
-<button type="{{ $type }}" @if ($onclick) @click="{{ $onclick }}" @endif
-    :disabled="{{ $loading }}"
-    {{ $attributes->merge(['class' => "relative inline-flex items-center justify-center gap-2 text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors disabled:opacity-70 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 $styles"]) }}>
-    
-    <div x-show="{{ $loading }}" x-cloak class="absolute inset-0 flex items-center justify-center">
+<button
+    type="{{ $type }}"
+    {{ $attributes->merge([
+        'class' => "relative inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 $styles"
+    ]) }}
+    x-data="{ {{ $loading }}: false }"
+    @if ($type === 'submit')
+        @click="$nextTick(() => { if (!$el.form || !$el.form.checkValidity()) return; {{ $loading }} = true })"
+    @endif
+    :disabled="{{ $loading }} || $el.disabled"
+>
+    <span
+        x-show="{{ $loading }}"
+        x-cloak
+        class="absolute inset-0 flex items-center justify-center"
+    >
         <x-button-spinner />
-    </div>
+    </span>
 
     <span :class="{ 'invisible': {{ $loading }} }">
         {{ $slot }}

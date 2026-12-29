@@ -219,8 +219,8 @@
                     <textarea name="output_realisasi" rows="2" class="w-full rounded-lg border-slate-300">{{ old('output_realisasi') }}</textarea>
                 </div><input type="file" name="file_output" class="block text-sm">
             </section>
-            <div class="flex gap-3 justify-end"><a href="{{ route('pekerjaan.index') }}"
-                    class="px-4 py-2 rounded-lg border">Batal</a>
+            <div class="flex gap-3 justify-end">
+                <a href="{{ route('pekerjaan.index') }}" class="px-4 py-2 rounded-lg border">Batal</a>
                 <x-submit-button type="submit" onclick="submit()">
                     Simpan &amp; Bagikan Tugas
                 </x-submit-button>
