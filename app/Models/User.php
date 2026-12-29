@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasSqid;
+use App\Support\TandaTangan;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -30,7 +31,13 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $hidden = [
         'password',
         'remember_token',
+        'ttd_path',
     ];
+
+    protected static function booted(): void
+    {
+        static::deleted(fn (User $user) => TandaTangan::hapusBerkas($user));
+    }
 
     protected function casts(): array
     {

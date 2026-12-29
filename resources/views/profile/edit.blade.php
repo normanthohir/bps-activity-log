@@ -139,10 +139,14 @@
                     @include('profile.partials.update-profile-information-form', ['prefix' => $prefix])
                 </div>
 
-                <div class="rapi-masuk bg-white rounded-xl border border-gray-200 p-5 sm:p-6" style="--i:3">
-                    @include('profile.partials.update-password-form')
-                </div>
-            </div>
+        {{-- Form tanda tangan untuk export CKP --}}
+        <div class="bg-white rounded-xl border border-gray-200 p-6">
+            @include('profile.partials.update-ttd-form')
+        </div>
+
+        {{-- Form ubah password --}}
+        <div class="bg-white rounded-xl border border-gray-200 p-6">
+            @include('profile.partials.update-password-form')
         </div>
     </div>
 </x-app-layout>

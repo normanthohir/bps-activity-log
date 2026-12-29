@@ -3,10 +3,13 @@
 namespace App\Services;
 
 use App\Models\CkpArsip;
+use App\Support\TandaTangan;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Drawing as UkuranGambar;
+use PhpOffice\PhpSpreadsheet\Worksheet\Drawing;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use RuntimeException;
 
@@ -43,6 +46,9 @@ class CkpExcelService
         try {
             $target = $excel->getSheet(0);
             $capaian = $excel->getSheet(1);
+            // Template memuat contoh TTD; buang agar tidak ikut ke CKP pegawai lain.
+            $this->hapusTtdTemplate($target, 43, 48);
+            $this->hapusTtdTemplate($capaian, 55, 60);
             $this->isiCkpT($target, $arsip, $utama, $tambahan, $awal);
             $this->isiCkpR($capaian, $arsip, $utama, $tambahan, $awal);
 
@@ -237,6 +243,40 @@ class CkpExcelService
         $this->teks($sheet, "{$colPegawai}{$rowNip}", $this->nip($arsip->nip_pegawai));
         $this->teks($sheet, "{$colAtasan}{$rowNama}", $arsip->nama_atasan ?: '');
         $this->teks($sheet, "{$colAtasan}{$rowNip}", $this->nip($arsip->nip_atasan));
+        $this->gambarTtd($sheet, TandaTangan::pathAbsolut($arsip->user), $colPegawai, $rowNama);
+    }
+
+    /** Hapus gambar di kolom TTD pegawai (C) pada rentang baris template asli. */
+    private function hapusTtdTemplate(Worksheet $sheet, int $barisAwal, int $barisAkhir): void
+    {
+        $gambar = $sheet->getDrawingCollection();
+        foreach (array_keys($gambar->getArrayCopy()) as $key) {
+            if (preg_match('/^C(\d+)$/', $gambar[$key]->getCoordinates(), $m)
+                && (int) $m[1] >= $barisAwal && (int) $m[1] <= $barisAkhir) {
+                $gambar->offsetUnset($key);
+            }
+        }
+    }
+
+    /** Letakkan TTD di tengah kolom, tepat di atas nama (ruang 5 baris x 20 px). */
+    private function gambarTtd(Worksheet $sheet, ?string $path, string $kolom, int $rowNama): void
+    {
+        if ($path === null) return;
+
+        $gambar = new Drawing();
+        $gambar->setName('TTD Pegawai');
+        $gambar->setPath($path);
+        $gambar->setResizeProportional(true);
+        $gambar->setWidthAndHeight(240, 96);
+
+        $lebarKolom = UkuranGambar::cellDimensionToPixels(
+            $sheet->getColumnDimension($kolom)->getWidth(),
+            $sheet->getParent()->getDefaultStyle()->getFont()
+        );
+        $gambar->setCoordinates($kolom . ($rowNama - 5));
+        $gambar->setOffsetX(max(0, intdiv($lebarKolom - $gambar->getWidth(), 2)));
+        $gambar->setOffsetY(2);
+        $gambar->setWorksheet($sheet);
     }
 
     private function nip(?string $nip): string

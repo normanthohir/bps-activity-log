@@ -4,8 +4,43 @@
         'admin' => 'bg-red-50 text-red-700 ring-red-600/20',
         'kepala_bps' => 'bg-purple-50 text-purple-700 ring-purple-600/20',
         'kepala_bagian' => 'bg-blue-50 text-blue-700 ring-blue-600/20',
-        'staf' => 'bg-gray-100 text-gray-600 ring-gray-500/20',
+        'staf' => 'bg-slate-100 text-slate-700 ring-slate-500/25',
     ];
+
+    // Warna badge jabatan. Nama kelas ditulis utuh supaya terbaca oleh Tailwind (JIT).
+    $paletJabatan = [
+        'indigo'  => 'bg-indigo-50 text-indigo-700 ring-indigo-600/25',
+        'blue'    => 'bg-blue-50 text-blue-700 ring-blue-600/25',
+        'emerald' => 'bg-emerald-50 text-emerald-700 ring-emerald-600/25',
+        'teal'    => 'bg-teal-50 text-teal-700 ring-teal-600/25',
+        'orange'  => 'bg-orange-50 text-orange-700 ring-orange-600/25',
+        'sky'     => 'bg-sky-50 text-sky-700 ring-sky-600/25',
+        'rose'    => 'bg-rose-50 text-rose-700 ring-rose-600/25',
+        'fuchsia' => 'bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-600/25',
+        'lime'    => 'bg-lime-50 text-lime-800 ring-lime-600/30',
+        'cyan'    => 'bg-cyan-50 text-cyan-700 ring-cyan-600/25',
+    ];
+    // Kata kunci nama jabatan -> warna (dicek berurutan). Jabatan lain otomatis dapat warna tetap dari palet.
+    $aturanJabatan = [
+        'kepala'     => 'indigo',
+        'ketua'      => 'blue',
+        'statistisi' => 'emerald',
+        'pranata'    => 'teal',
+        'analis'     => 'orange',
+        'pelaksana'  => 'sky',
+    ];
+    $gayaJabatan = function (?string $nama) use ($paletJabatan, $aturanJabatan) {
+        if (blank($nama)) {
+            return null;
+        }
+        $kecil = mb_strtolower($nama);
+        foreach ($aturanJabatan as $kata => $warna) {
+            if (str_contains($kecil, $kata)) {
+                return $paletJabatan[$warna];
+            }
+        }
+        return array_values($paletJabatan)[crc32($kecil) % count($paletJabatan)];
+    };
     // Urutan ini juga dipakai sebagai isi filter role
     $roleNama = ['staf' => 'Staf', 'kepala_bagian' => 'Ketua Tim', 'kepala_bps' => 'Kepala BPS', 'admin' => 'Admin'];
 
@@ -70,7 +105,7 @@
 @endphp
 
 <x-app-layout>
-    <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
 
         @include('admin.partials.header-halaman', [
             'judul' => 'Kelola Akun Pegawai',
@@ -109,18 +144,10 @@
                 </div>
             @else
                 {{-- Jumlah hasil + judul kolom (kolom hanya di layar lg ke atas) --}}
-                <div
-                    class="flex items-center justify-between rounded-t-2xl border-b border-gray-100 bg-gray-50/70 px-4 py-2 text-xs text-gray-500">
-                    <span><span class="font-semibold tabular-nums text-gray-700">{{ $users->total() }}</span>
-                        akun</span>
-                    <span
-                        class="hidden items-center gap-4 text-[11px] font-semibold uppercase tracking-wide text-gray-400 lg:flex">
-                        <span class="w-28">Role</span>
-                        <span class="w-40">Tim</span>
-                        <span class="w-44">Jabatan</span>
-                        <span class="w-36">Status</span>
-                        <span class="w-10">Aksi</span>
-                        <span class="w-8"></span>
+                <div class="flex items-center justify-between rounded-t-2xl border-b border-gray-100 bg-gray-50/70 px-4 py-2 text-xs text-gray-500">
+                    <span><span class="font-semibold tabular-nums text-gray-700">{{ $users->total() }}</span> akun</span>
+                    <span class="hidden items-center gap-4 text-[11px] font-semibold uppercase tracking-wide text-gray-400 lg:flex">
+                        <span class="w-28">Role</span><span class="w-44">Tim</span><span class="w-60">Jabatan</span><span class="w-36">Status</span><span class="w-10"></span>
                     </span>
                 </div>
 
@@ -144,7 +171,7 @@
                                         @endif
                                     </p>
                                     <p class="truncate text-xs text-gray-500">{{ $user->email }}</p>
-                                    <p class="truncate font-mono text-[11px] text-gray-400">{{ $user->nip ?: '-' }}</p>
+                                    <p class="truncate font-mono text-xs text-gray-500">{{ $user->nip ?: '-' }}</p>
                                 </div>
                             </div>
 
@@ -155,35 +182,29 @@
                                     {{ $roleNama[$user->role] ?? $user->role }}
                                 </span>
 
-                                <span
-                                    class="inline-flex items-center gap-1.5 truncate text-xs text-gray-600 lg:w-40 lg:text-sm"
-                                    title="{{ $user->bagian?->nama_bagian ?? '-' }}">
-                                    <svg class="h-3.5 w-3.5 shrink-0 text-gray-400 lg:hidden" fill="none"
-                                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="{{ $ikon['tim'] }}" />
-                                    </svg>
-                                    <span class="truncate">{{ $user->bagian?->nama_bagian ?? '-' }}</span>
+                                {{-- Tim: boleh turun baris, tidak dipotong --}}
+                                <span class="inline-flex items-center gap-1.5 text-sm leading-snug text-gray-700 lg:w-44">
+                                    <svg class="h-3.5 w-3.5 shrink-0 text-gray-400 lg:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $ikon['tim'] }}" /></svg>
+                                    <span class="min-w-0 break-words">{{ $user->bagian?->nama_bagian ?? '-' }}</span>
                                 </span>
 
-                                <span
-                                    class="inline-flex items-center gap-1.5 truncate text-xs text-gray-600 lg:w-44 lg:text-sm"
-                                    title="{{ $user->jabatan?->nama_jabatan ?? '-' }}">
-                                    <svg class="h-3.5 w-3.5 shrink-0 text-gray-400 lg:hidden" fill="none"
-                                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                            d="{{ $ikon['jabatan'] }}" />
-                                    </svg>
-                                    <span class="truncate">{{ $user->jabatan?->nama_jabatan ?? '-' }}</span>
-                                </span>
+                                {{-- Jabatan: badge berwarna, nama lengkap tampil (turun baris bila panjang) --}}
+                                @php($namaJabatan = $user->jabatan?->nama_jabatan)
+                                @if ($namaJabatan)
+                                    <span class="inline-flex w-fit max-w-full items-start gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium leading-snug ring-1 ring-inset lg:w-60 {{ $gayaJabatan($namaJabatan) }}">
+                                        <svg class="mt-px h-3.5 w-3.5 shrink-0 opacity-70 lg:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $ikon['jabatan'] }}" /></svg>
+                                        <span class="min-w-0 break-words">{{ $namaJabatan }}</span>
+                                    </span>
+                                @else
+                                    <span class="text-sm text-gray-400 lg:w-60">-</span>
+                                @endif
 
                                 @if ($user->hasVerifiedEmail())
-                                    <span
-                                        class="inline-flex w-fit items-center gap-1.5 rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-medium text-green-700 lg:w-32">
+                                    <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700 lg:w-36">
                                         <span class="h-1.5 w-1.5 rounded-full bg-green-500"></span>Terverifikasi
                                     </span>
                                 @else
-                                    <span
-                                        class="inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 lg:w-32">
+                                    <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700 lg:w-36">
                                         <span class="relative flex h-1.5 w-1.5">
                                             <span
                                                 class="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75 motion-reduce:animate-none"></span>

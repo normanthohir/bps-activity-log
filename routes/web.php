@@ -37,6 +37,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('profil', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('profil', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::get('profil/ttd', [ProfileController::class, 'showTtd'])->name('profile.ttd.show');
+    Route::post('profil/ttd', [ProfileController::class, 'updateTtd'])->name('profile.ttd.update');
+    Route::delete('profil/ttd', [ProfileController::class, 'destroyTtd'])->name('profile.ttd.destroy');
 
     // Kamus Kerja
     Route::get('kamus-kerja', [KamusKerjaController::class, 'index'])->name('kamus.index');
