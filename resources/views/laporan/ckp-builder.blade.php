@@ -36,6 +36,13 @@
             </div>
         @endif
 
+        @unless ($pegawai->ttd_path)
+            <div class="mb-5 border border-amber-200 bg-amber-50 rounded-lg px-4 py-3 text-sm text-amber-800">
+                Anda belum mengunggah tanda tangan, jadi kolom tanda tangan di CKP akan kosong.
+                <a href="{{ route('profile.edit') }}#ttd" class="font-medium underline">Unggah di halaman profil</a>
+            </div>
+        @endunless
+
         <section class="rounded-xl border border-gray-200 bg-white overflow-hidden mb-5">
             <div class="p-5 sm:p-6 border-b border-gray-100">
                 <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">

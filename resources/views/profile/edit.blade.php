@@ -109,6 +109,11 @@
             @include('profile.partials.update-profile-information-form', ['prefix' => $prefix])
         </div>
 
+        {{-- Form tanda tangan untuk export CKP --}}
+        <div class="bg-white rounded-xl border border-gray-200 p-6">
+            @include('profile.partials.update-ttd-form')
+        </div>
+
         {{-- Form ubah password --}}
         <div class="bg-white rounded-xl border border-gray-200 p-6">
             @include('profile.partials.update-password-form')
